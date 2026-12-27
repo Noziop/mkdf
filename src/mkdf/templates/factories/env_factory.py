@@ -1,6 +1,7 @@
 from typing import List, Optional
 
 from mkdf.templates.docker.base.db_utils import detect_all_database_services
+from mkdf.templates.docker.naming import slugify_project_name
 
 
 class EnvFactory:
@@ -16,7 +17,7 @@ class EnvFactory:
 
     @staticmethod
     def generate(components: List[str], project_name: str) -> str:
-        env_vars = [f'PROJECT_NAME={project_name}']
+        env_vars = [f'PROJECT_NAME={slugify_project_name(project_name)}']
         
         # Handle multiple databases
         db_configs = detect_all_database_services(components)
