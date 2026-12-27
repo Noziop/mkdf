@@ -4,7 +4,7 @@ from typing import Optional, List, Dict, Any
 class TraefikService(DockerService):
     def get_service_config(self, components: Optional[List[str]] = None) -> Dict[str, Any]:
         return {
-            'image': 'traefik:v3.0',
+            'image': 'traefik:v3.6',
             'container_name': '${PROJECT_NAME:-fullstack}-traefik',
             'command': [
                 '--configFile=/traefik.yml',

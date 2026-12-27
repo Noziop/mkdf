@@ -24,7 +24,7 @@ class ExpressService(DockerService):
             'container_name': '${PROJECT_NAME:-fullstack}-backend',
             'ports': ['3000'],
             'environment': environment,
-            'volumes': ['./backend:/app'],
+            'volumes': ['./backend:/app', '/app/node_modules'],
             'networks': ['app-network']
         }
 
