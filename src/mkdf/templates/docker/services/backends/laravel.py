@@ -29,7 +29,7 @@ class LaravelService(DockerService):
         return config
 
     def get_dockerfile_content(self) -> Optional[str]:
-        return '''FROM php:8.1-fpm-alpine
+        return '''FROM php:8.3-fpm-alpine
 
 WORKDIR /var/www/html
 
@@ -118,6 +118,7 @@ VITE_APP_NAME="${APP_NAME}"
                 env_content = env_content.replace('DB_USERNAME=root', 'DB_USERNAME=${MARIADB_USER}')
                 env_content = env_content.replace('DB_PASSWORD=', 'DB_PASSWORD=${MARIADB_PASSWORD}')
             elif db_config['service_name'] == 'mysql':
+                env_content = env_content.replace('DB_HOST=127.0.0.1', 'DB_HOST=mysql')
                 env_content = env_content.replace('DB_DATABASE=laravel', 'DB_DATABASE=${MYSQL_DATABASE}')
                 env_content = env_content.replace('DB_USERNAME=root', 'DB_USERNAME=${MYSQL_USER}')
                 env_content = env_content.replace('DB_PASSWORD=', 'DB_PASSWORD=${MYSQL_PASSWORD}')
@@ -130,11 +131,11 @@ VITE_APP_NAME="${APP_NAME}"
     "keywords": ["framework", "laravel"],
     "license": "MIT",
     "require": {
-        "php": "^8.1",
+        "php": "^8.2",
         "guzzlehttp/guzzle": "^7.2",
-        "laravel/framework": "^10.0",
-        "laravel/sanctum": "^3.2",
-        "laravel/tinker": "^2.8"
+        "laravel/framework": "^12.0",
+        "laravel/sanctum": "^4.0",
+        "laravel/tinker": "^2.10"
     }
 }
 ''',

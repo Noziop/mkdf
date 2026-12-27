@@ -3,6 +3,7 @@ from pathlib import Path
 from ..docker.registry import get_service
 from ..docker.ports import get_service_port
 from ..docker.naming import slugify_project_name
+from ..docker.healthchecks import get_healthcheck
 import yaml
 from ..docker.base.db_utils import detect_database_service, detect_all_database_services
 from ...utils import find_free_port, find_free_subnet
@@ -182,6 +183,10 @@ class DockerComposeFactory:
             if 'networks' in service_config:
                 service_config['networks'] = [network_name]
 
+            healthcheck = get_healthcheck(component)
+            if healthcheck and 'healthcheck' not in service_config:
+                service_config['healthcheck'] = healthcheck
+
             docker_compose_services[component] = service_config
 
             if 'volumes' in service_config:
@@ -217,6 +222,16 @@ class DockerComposeFactory:
                         if part not in current_dict or not isinstance(current_dict[part], dict):
                             current_dict[part] = {}
                         current_dict = current_dict[part]
+
+        # Wait for healthy dependencies instead of merely started ones
+        for cfg in docker_compose_services.values():
+            deps = cfg.get('depends_on')
+            if isinstance(deps, list):
+                cfg['depends_on'] = {
+                    dep: {'condition': 'service_healthy' if 'healthcheck' in docker_compose_services.get(dep, {})
+                          else 'service_started'}
+                    for dep in deps
+                }
 
         # Construct docker-compose.yml (no obsolete top-level 'version' key)
         compose: Dict[str, Any] = {'services': docker_compose_services}
