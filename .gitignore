@@ -40,3 +40,7 @@ __pycache__/
 .pytest_cache/
 htmlcov/
 .coverage
+
+# keep the CLI banner (a bare *.txt rule would drop it from the wheel)
+!src/mkdf/cli/banner.txt
+dist/

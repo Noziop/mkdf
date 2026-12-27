@@ -2,6 +2,7 @@ from typing import List, Dict, Any, Optional
 from pathlib import Path
 from ..docker.registry import get_service
 from ..docker.ports import get_service_port
+from ..docker.naming import slugify_project_name
 import yaml
 from ..docker.base.db_utils import detect_database_service, detect_all_database_services
 from ...utils import find_free_port, find_free_subnet
@@ -45,6 +46,8 @@ class DockerComposeFactory:
             components = []
         if project_name is None:
             project_name = "fullstack-app"
+        # Directory names may contain spaces/uppercase; Compose identifiers may not.
+        project_name = slugify_project_name(project_name)
         if port_config is None:
             port_config = {}
 
