@@ -19,6 +19,7 @@ class DjangoService(DockerService):
             },
             'container_name': '${PROJECT_NAME:-fullstack}-backend',
             'ports': ['8000'],
+            'env_file': ['.env'],
             'volumes': ['./backend:/app'],
             'networks': ['app-network']
         }
@@ -43,25 +44,51 @@ EXPOSE 8000
 CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
 '''
 
+    @staticmethod
+    def _database_settings(db_config: Dict[str, Any]):
+        """Return (DATABASES snippet, requirements) matching the detected database."""
+        name = db_config['service_name']
+        if name == 'mongodb':
+            settings = '''
+DATABASES = {
+    "default": {
+        "ENGINE": "django_mongodb_backend",
+        "HOST": "mongodb://%s:%s@mongodb:27017/" % (
+            os.environ.get("MONGO_INITDB_ROOT_USERNAME", "user"),
+            os.environ.get("MONGO_INITDB_ROOT_PASSWORD", "password"),
+        ),
+        "NAME": os.environ.get("MONGO_INITDB_DATABASE", "dbname"),
+    }
+}
+DEFAULT_AUTO_FIELD = "django_mongodb_backend.fields.ObjectIdAutoField"
+'''
+            return settings, ['Django>=5.2,<5.3', db_config['req']['django']]
+        engines = {'postgresql': ('postgresql', 'POSTGRES', 'POSTGRES_DB', 5432),
+                   'mysql': ('mysql', 'MYSQL', 'MYSQL_DATABASE', 3306),
+                   'mariadb': ('mysql', 'MARIADB', 'MARIADB_DATABASE', 3306)}  # Django uses its mysql backend for MariaDB
+        engine, prefix, db_var, port = engines[name]
+        settings = f'''
+DATABASES = {{
+    "default": {{
+        "ENGINE": "django.db.backends.{engine}",
+        "NAME": os.environ.get("{db_var}", "dbname"),
+        "USER": os.environ.get("{prefix}_USER", "user"),
+        "HOST": "{name}",
+        "PORT": {port},
+        "PASSWORD": os.environ.get("{prefix}_PASSWORD", "password"),
+    }}
+}}
+'''
+        return settings, ['Django>=4.0,<5.0', db_config['req']['django']]
+
     def get_files(self, components: Optional[List[str]] = None) -> Dict[str, str]:
         if components is None:
             components = []
 
         db_config = detect_database_service(components)
+        requirements = ['Django>=4.0,<5.0']
         if db_config:
-            db_settings = f'''
-DATABASES = {{
-    "default": {{
-        "ENGINE": "django.db.backends.{db_config["service_name"]}",
-        "NAME": os.environ.get("POSTGRES_DB", "dbname"),
-        "USER": os.environ.get("POSTGRES_USER", "user"),
-        "HOST": "{db_config["service_name"]}",
-        "PORT": 5432,
-        "PASSWORD": os.environ.get("POSTGRES_PASSWORD", "password"),
-    }}
-}}
-'''
-            requirements = ['Django>=4.0,<5.0', db_config['req']['django']]
+            db_settings, requirements = self._database_settings(db_config)
         else:
             db_settings = f'''
 DATABASES = {{
@@ -71,7 +98,6 @@ DATABASES = {{
     }}
 }}
 '''
-            requirements = ['Django>=4.0,<5.0']
 
         return {
             'manage.py': '''#!/usr/bin/env python
