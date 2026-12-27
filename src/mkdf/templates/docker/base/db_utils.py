@@ -48,6 +48,8 @@ def detect_database_service(components: List[str]) -> Optional[Dict[str, Any]]:
             'service_name': 'mongodb',
             'req': {
                 'fastapi': 'motor',
+                'flask': 'pymongo',
+                'django': 'django-mongodb-backend>=5.2,<5.3',
                 'gofiber': 'go.mongodb.org/mongo-driver/mongo',
                 'laravel': 'mongodb/laravel-mongodb',
                 'symfony': 'mongodb/mongodb'
@@ -108,6 +110,8 @@ def detect_all_database_services(components: List[str]) -> List[Dict[str, Any]]:
             'service_name': 'mongodb',
             'req': {
                 'fastapi': 'motor',
+                'flask': 'pymongo',
+                'django': 'django-mongodb-backend>=5.2,<5.3',
                 'gofiber': 'go.mongodb.org/mongo-driver/mongo',
                 'laravel': 'mongodb/laravel-mongodb',
                 'symfony': 'mongodb/mongodb'
