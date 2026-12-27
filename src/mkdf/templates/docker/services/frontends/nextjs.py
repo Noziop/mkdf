@@ -21,7 +21,7 @@ class NextJSService(DockerService):
             'container_name': '${PROJECT_NAME:-fullstack}-frontend',
             'ports': ['3000'],
             'environment': environment,
-            'volumes': ['./frontend:/app'],
+            'volumes': ['./frontend:/app', '/app/node_modules'],
             'networks': ['app-network']
         }
 

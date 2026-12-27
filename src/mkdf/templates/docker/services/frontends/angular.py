@@ -21,7 +21,7 @@ class AngularService(DockerService):
             'container_name': '${PROJECT_NAME:-fullstack}-frontend',
             'ports': ['4200'],
             'environment': environment,
-            'volumes': ['./frontend:/app'],
+            'volumes': ['./frontend:/app', '/app/node_modules'],
             'networks': ['app-network']
         }
 

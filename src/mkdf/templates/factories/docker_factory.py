@@ -12,6 +12,16 @@ import socket
 
 config_manager = ConfigManager()
 
+def self_free(port: int) -> bool:
+    """True if the TCP port can be bound on the host right now."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        try:
+            sock.bind(('127.0.0.1', port))
+            return True
+        except OSError:
+            return False
+
+
 class PortConfig(dict):
     pass
 
@@ -63,9 +73,10 @@ class DockerComposeFactory:
             'frontend': port_config.get('frontend'),
             'database': port_config.get('database'),
             'redis': port_config.get('redis'),
-            'traefik_port': port_config.get('traefik_port'),
+            # the interactive menu uses 'traefik' / 'traefik_dashboard'; accept both spellings
+            'traefik_port': port_config.get('traefik_port', port_config.get('traefik')),
             'traefik_https_port': port_config.get('traefik_https_port'),
-            'traefik_dashboard_port': port_config.get('traefik_dashboard_port'),
+            'traefik_dashboard_port': port_config.get('traefik_dashboard_port', port_config.get('traefik_dashboard')),
             'subnet': port_config.get('subnet'),
             'prometheus': port_config.get('prometheus'),
             'grafana': port_config.get('grafana')
@@ -123,11 +134,36 @@ class DockerComposeFactory:
                 if port_info.http and port_info.role in ('backend', 'frontend'):
                     http_port = (port_info.role, port_info.internal)
             elif component == 'traefik':
-                service_config['ports'] = [
-                    f"{final_port_config.get('traefik_port')}:80",
-                    f"{final_port_config.get('traefik_https_port')}:443",
-                    f"{final_port_config.get('traefik_dashboard_port')}:8080"
-                ]
+                mappings = []
+                for key, default, internal in (('traefik_port', 8080, 80),
+                                               ('traefik_https_port', 8443, 443),
+                                               ('traefik_dashboard_port', 8081, 8080)):
+                    host = final_port_config.get(key)
+                    if host is None or int(host) in used_host_ports:
+                        host = find_free_port(int(host or default))
+                        while host in used_host_ports:
+                            host = find_free_port(host + 1)
+                    host = int(host)
+                    used_host_ports.add(host)
+                    mappings.append(f"{host}:{internal}")
+                service_config['ports'] = mappings
+
+            elif service_config.get('ports'):
+                # services without a configurable role (loki, rabbitmq, nginx...): keep their
+                # preferred host port when free, otherwise pick the next free one
+                remapped = []
+                for mapping in service_config['ports']:
+                    host, _, internal = str(mapping).rpartition(':')
+                    preferred = int(host or internal)
+                    if preferred < 1024:  # privileged: 80 -> 8080
+                        preferred += 8000
+                    if preferred in used_host_ports or not self_free(preferred):
+                        preferred = find_free_port(preferred)
+                        while preferred in used_host_ports:
+                            preferred = find_free_port(preferred + 1)
+                    used_host_ports.add(preferred)
+                    remapped.append(f"{preferred}:{internal}")
+                service_config['ports'] = remapped
 
             # Inject Traefik labels conditionally
             if 'traefik' in components and http_port:

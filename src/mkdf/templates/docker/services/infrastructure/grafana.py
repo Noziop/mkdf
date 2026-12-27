@@ -61,11 +61,8 @@ class GrafanaService(DockerService):
                 })
             
             if datasources:
-                import json
-                files['datasources.yaml'] = f'''apiVersion: 1
-
-datasources:
-{json.dumps(datasources, indent=2)}
-'''
+                import yaml
+                files['datasources.yaml'] = yaml.safe_dump(
+                    {'apiVersion': 1, 'datasources': datasources}, sort_keys=False)
         
         return files
