@@ -8,6 +8,8 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+## [0.2.6] - 2026-12-28
+
 ### Added
 - The interactive menu (template and Docker combo creators) now offers to create a GitHub repository after the project is created, like guided mode.
 
