@@ -6,6 +6,14 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 
 Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
+## [0.2.1] - 2026-12-28
+
+### Added
+- `mkdf --version` / `-V` prints the installed version.
+
+### Fixed
+- The "Next steps" message after a Docker project now suggests `docker compose up -d` (Compose v2) instead of the legacy `docker-compose`.
+
 ## [0.2.0] - 2026-12-28
 
 Focus: generate **Docker Compose stacks that run out of the box**. Every preset was
@@ -40,4 +48,5 @@ See [docs/changelog-legacy/CHANGELOG_0.1.1.txt](docs/changelog-legacy/CHANGELOG_
 ## C version (legacy)
 Frozen at tag `v1.0.0-c`.
 
+[0.2.1]: https://github.com/Noziop/mkdf/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/Noziop/mkdf/compare/v0.1.2...v0.2.0
