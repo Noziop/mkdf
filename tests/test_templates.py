@@ -107,3 +107,13 @@ def test_grafana_datasources_is_valid_yaml():
     files = generate(['prometheus', 'loki', 'grafana'])
     data = yaml.safe_load(files['grafana/datasources.yaml'])
     assert [d['name'] for d in data['datasources']] == ['Prometheus', 'Loki']
+
+
+def test_symfony_cors_subscriber():
+    files = generate(['symfony', 'mariadb'])
+    cors = files['backend/src/EventSubscriber/CorsSubscriber.php']
+    assert 'namespace App\\EventSubscriber;' in cors
+    assert "getenv('CORS_ORIGINS')" in cors
+    for header in ('Access-Control-Allow-Origin', 'Access-Control-Allow-Methods', 'Access-Control-Allow-Headers'):
+        assert header in cors
+    assert "'OPTIONS'" in cors  # preflight requests are answered
