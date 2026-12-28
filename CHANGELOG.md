@@ -8,14 +8,16 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-28
+
 ### Added
 - `publish` GitHub Actions workflow: tests, builds and publishes to PyPI on `vX.Y.Z` tags using trusted publishing (no token stored).
 
-### Fixed
-- Web API: `/create_template` and `/create_docker` reported success even when project creation failed (unknown template or component).
-
 ### Changed
 - Obsolete tests (targeting removed modules or a Flask server) replaced by `tests/test_cli.py` and `tests/test_web_api.py`.
+
+### Fixed
+- Web API: `/create_template` and `/create_docker` reported success even when project creation failed (unknown template or component).
 
 ## [0.2.1] - 2026-12-28
 
@@ -59,5 +61,7 @@ See [docs/changelog-legacy/CHANGELOG_0.1.1.txt](docs/changelog-legacy/CHANGELOG_
 ## C version (legacy)
 Frozen at tag `v1.0.0-c`.
 
+[Unreleased]: https://github.com/Noziop/mkdf/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/Noziop/mkdf/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/Noziop/mkdf/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/Noziop/mkdf/compare/v0.1.2...v0.2.0
