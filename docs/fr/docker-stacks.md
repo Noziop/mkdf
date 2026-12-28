@@ -1,0 +1,94 @@
+# Stacks Docker
+
+```bash
+mkdf create my-stack docker fastapi vue postgresql traefik
+cd my-stack
+docker compose up -d
+```
+
+MKDF génère un dossier de projet avec un `docker-compose.yml`, un `.env`, le code de chaque service et les fichiers de configuration nécessaires. Chaque service est construit à partir des sources générées : vous modifiez directement le code dans `backend/` et `frontend/` (ils sont montés en bind mount dans les conteneurs).
+
+## Catalogue de composants
+
+| Type | Composants | Port du conteneur |
+|---|---|---|
+| Backend | `fastapi`, `django`, `symfony` | 8000 |
+| Backend | `flask` | 5000 |
+| Backend | `express`, `gofiber` | 3000 |
+| Backend | `laravel` (squelette, php-fpm) | 9000 |
+| Frontend | `react`, `vue`, `nextjs`, `nuxtjs` | 3000 |
+| Frontend | `angular` | 4200 |
+| Frontend | `svelte` | 5173 |
+| Base de données | `postgresql` (5432), `mysql` (3306), `mariadb` (3306), `mongodb` (27017) | |
+| Cache / file | `redis` (6379), `rabbitmq`, `celery` (nécessite `redis` dans la même stack) | |
+| Proxy | `traefik`, `nginx` | |
+| Monitoring | `prometheus` (9090), `grafana` (3000), `loki`, `promtail` | |
+
+Combinaisons typiques : un backend + un frontend + une base, avec en option Redis, un proxy et du monitoring. L'ordre des composants n'a pas d'importance.
+
+## Ports et sous-réseau
+
+- Pour chaque service, MKDF cherche un port **hôte** libre à partir du port habituel du service, et un **sous-réseau** Docker libre.
+- Un port est considéré comme pris si quelque chose écoute dessus **ou** si un conteneur Docker (même arrêté ou en redémarrage) l'a réservé.
+- Les ports que vous donnez (`--backend-port`, `--frontend-port`, `--db-port`, ...) sont respectés s'ils sont libres ; sinon le suivant libre est utilisé. Voir [Utilisation](usage.md#options-de-mkdf-create).
+- Le résultat est écrit dans `docker-compose.yml` : lisez-le pour savoir où chaque service écoute.
+
+## Comment frontend et backend sont câblés
+
+Vous n'avez rien à configurer :
+
+1. **URL de l'API.** Le frontend reçoit l'URL qu'un *navigateur* peut atteindre (pas un nom interne de conteneur) :
+   - avec Traefik : `http://<projet>.localhost:<port traefik>/api`
+   - sans Traefik : `http://localhost:<port hôte du backend>/api`
+2. **Point de santé.** Chaque backend HTTP (`fastapi`, `flask`, `django`, `express`, `gofiber`, `symfony`) répond à `GET /api/health` par `{"status": "ok"}`. Chaque frontend l'appelle au chargement et affiche « API status: ... ».
+3. **CORS.** Le backend lit `CORS_ORIGINS` (liste séparée par des virgules, injectée par MKDF avec la vraie origine du frontend) pour que le navigateur accepte la réponse. Symfony et Laravel ne gèrent pas encore le CORS.
+4. **Routage Traefik.** Avec `traefik`, `http://<projet>.localhost:<port>/` va vers le frontend et `/api` vers le backend. `*.localhost` se résout en 127.0.0.1 dans les navigateurs récents et avec `curl`.
+
+## Bases de données et ordre de démarrage
+
+- Les bases ont des healthchecks et le backend déclare `depends_on: ... condition: service_healthy` : il ne démarre que lorsque la base accepte les connexions.
+- Les paramètres de connexion sont écrits dans le `.env` généré et dans la configuration propre à chaque framework (par exemple `settings.py` de Django, `DATABASE_URL` d'Express).
+- Les données vivent dans un volume nommé (par exemple `postgresql_data`). `docker compose down -v` le supprime.
+
+## Arborescence générée (exemple)
+
+```text
+my-stack/
+├── docker-compose.yml
+├── .env
+├── backend/          # le projet du framework (Dockerfile, requirements, code)
+├── frontend/         # la SPA (Dockerfile, package.json, src/)
+└── traefik/          # traefik.yml (quand Traefik est choisi)
+```
+
+Les autres composants ajoutent leurs dossiers (`prometheus/`, `grafana/`, `nginx/`...).
+
+## Lancer, arrêter, nettoyer
+
+```bash
+docker compose up -d          # construit et démarre
+docker compose ps             # état et ports publiés
+docker compose logs -f backend
+docker compose down           # arrête et supprime les conteneurs (garde les volumes)
+docker compose down -v        # supprime aussi les volumes de bases de données
+```
+
+Le premier démarrage peut être long : les frontends lancent `npm install` dans le conteneur (plusieurs minutes avec une connexion lente). Suivez-le avec `docker compose logs -f <service>`.
+
+## Sécurité : environnements de développement
+
+Les stacks sont conçues pour le **développement local** :
+
+- les secrets du `.env` sont factices (`SECRET_KEY=your-super-secret-key-here`) et les mots de passe de base par défaut sont faibles : changez-les pour tout ce qui est partagé ;
+- les ports des bases de données sont publiés sur l'hôte ;
+- `DEBUG=true`.
+
+Ne déployez pas une stack générée telle quelle.
+
+## Limites connues
+
+- `laravel` est un squelette : `composer.json` et `.env` seulement, php-fpm sans serveur web devant, pas de point de santé ni de CORS.
+- `symfony` a `/api/health` mais pas encore de CORS.
+- Certains frontends tournent encore sur Node 18, en fin de vie.
+- Vérifié avec de vrais `docker compose up` et des requêtes HTTP ; pas encore vérifié dans un vrai navigateur, ni avec des requêtes à la base depuis les applications générées.
+- `celery` n'ajoute pas `redis` automatiquement : listez les deux.
