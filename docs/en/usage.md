@@ -67,7 +67,7 @@ After the project is generated, MKDF:
 3. runs `git init -b main` and makes the commit `chore: initial commit from mkdf` (your git `user.name` / `user.email` must be set);
 4. runs `gh repo create <name> --private|--public --source . --remote origin --push`.
 
-The repository is created under your own GitHub account, named after the project (characters GitHub does not accept become `-`). In guided mode (`mkdf create`), MKDF asks the question after the project is created, only when `gh` is installed.
+The repository is created under your own GitHub account, named after the project (characters GitHub does not accept become `-`). In guided mode (`mkdf create`) and in the interactive menu (template and Docker combo creators), MKDF asks the question after the project is created, only when `gh` is installed and the creation succeeded.
 
 If a step fails (not logged in, name already taken, no git identity...), the generated project is kept, the error is printed and `mkdf` exits with code 1. A directory that is already a git repository is never touched.
 
