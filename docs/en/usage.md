@@ -48,8 +48,28 @@ The word `docker` after the project name switches to stack mode; the following w
 | `--prometheus-port N`, `--grafana-port N` | Host ports of Prometheus / Grafana |
 | `--traefik-port N`, `--traefik-https-port N`, `--traefik-dashboard-port N` | Traefik ports |
 | `--subnet CIDR` | Docker network subnet (a free one is chosen if omitted) |
+| `--github` | Also create a GitHub repository for the project, see [below](#publish-to-github) |
+| `--public` | With `--github`: public repository (private by default) |
 
 A port you give is used if it is free; otherwise MKDF takes the next free one. If the project directory already exists and you did not pass `--force`, MKDF asks for confirmation twice before deleting it.
+
+## Publish to GitHub
+
+```bash
+mkdf create my-stack docker fastapi vue postgresql --github          # private repository
+mkdf create my-stack docker fastapi vue postgresql --github --public
+```
+
+After the project is generated, MKDF:
+
+1. checks that `git` and the [GitHub CLI](https://cli.github.com/) (`gh`) are installed and that you are logged in (`gh auth login`);
+2. adds a `.gitignore` (unless you have one) and, if the project has a `.env`, a `.env.example` copy. **`.env` itself is git-ignored** so local configuration is not pushed;
+3. runs `git init -b main` and makes the commit `chore: initial commit from mkdf` (your git `user.name` / `user.email` must be set);
+4. runs `gh repo create <name> --private|--public --source . --remote origin --push`.
+
+The repository is created under your own GitHub account, named after the project (characters GitHub does not accept become `-`). In guided mode (`mkdf create`), MKDF asks the question after the project is created, only when `gh` is installed.
+
+If a step fails (not logged in, name already taken, no git identity...), the generated project is kept, the error is printed and `mkdf` exits with code 1. A directory that is already a git repository is never touched.
 
 ## Brace expansion
 

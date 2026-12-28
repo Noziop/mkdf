@@ -4,6 +4,7 @@
 
 - Python **3.10 or newer**
 - To *run* generated Docker stacks: Docker Engine and **Docker Compose v2** (the `docker compose` command, not the old `docker-compose`)
+- Optional, for `--github`: `git` and the [GitHub CLI](https://cli.github.com/) (`gh`), logged in with `gh auth login`
 - Node.js / npm is **not** needed on your machine: the frontends are built and run inside containers.
 
 ## Recommended: pipx

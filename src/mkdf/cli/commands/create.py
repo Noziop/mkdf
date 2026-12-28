@@ -22,6 +22,8 @@ def create_command(
     traefik_port: int,
     traefik_dashboard_port: int,
     traefik_https_port: int,
+    github: bool = False,
+    public: bool = False,
 ):
     # Early exit for guided mode - no need to compute ports yet
     if project_name is None:
@@ -122,5 +124,7 @@ def create_command(
         traefik_port,
         traefik_dashboard_port,
         traefik_https_port,
-        overwrite=force
+        overwrite=force,
+        github=github,
+        public=public,
     )

@@ -25,7 +25,9 @@ def expert_create_mode(
     traefik_dashboard_port: int,
     traefik_https_port: int,
     project_path: str = ".",
-    overwrite: bool = False
+    overwrite: bool = False,
+    github: bool = False,
+    public: bool = False,
 ):
     # Si components est None :
     if components is None:
@@ -71,3 +73,7 @@ def expert_create_mode(
         full_path = os.path.join(project_path, project_name)
         template_type = 'docker' if template_or_combo == 'docker' else template_or_combo
         print_success_confirmation(project_name, full_path, template_type)
+        if github:
+            from ...github import publish_and_report
+            if not publish_and_report(full_path, project_name, public):
+                raise typer.Exit(code=1)

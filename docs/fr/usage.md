@@ -48,8 +48,28 @@ Le mot `docker` après le nom du projet active le mode stack ; les mots suivants
 | `--prometheus-port N`, `--grafana-port N` | Ports hôte de Prometheus / Grafana |
 | `--traefik-port N`, `--traefik-https-port N`, `--traefik-dashboard-port N` | Ports Traefik |
 | `--subnet CIDR` | Sous-réseau Docker (un sous-réseau libre est choisi si omis) |
+| `--github` | Crée aussi un dépôt GitHub pour le projet, voir [plus bas](#publier-sur-github) |
+| `--public` | Avec `--github` : dépôt public (privé par défaut) |
 
 Un port donné est utilisé s'il est libre ; sinon MKDF prend le suivant libre. Si le dossier du projet existe déjà et que vous n'avez pas mis `--force`, MKDF demande deux confirmations avant de le supprimer.
+
+## Publier sur GitHub
+
+```bash
+mkdf create my-stack docker fastapi vue postgresql --github          # dépôt privé
+mkdf create my-stack docker fastapi vue postgresql --github --public
+```
+
+Une fois le projet généré, MKDF :
+
+1. vérifie que `git` et le [GitHub CLI](https://cli.github.com/) (`gh`) sont installés et que vous êtes connecté (`gh auth login`) ;
+2. ajoute un `.gitignore` (sauf si vous en avez un) et, si le projet a un `.env`, une copie `.env.example`. **Le `.env` lui-même est ignoré par git** pour ne pas pousser la configuration locale ;
+3. lance `git init -b main` et fait le commit `chore: initial commit from mkdf` (votre `user.name` / `user.email` git doivent être définis) ;
+4. lance `gh repo create <nom> --private|--public --source . --remote origin --push`.
+
+Le dépôt est créé sous votre propre compte GitHub, au nom du projet (les caractères refusés par GitHub deviennent `-`). En mode guidé (`mkdf create`), MKDF pose la question une fois le projet créé, uniquement si `gh` est installé.
+
+Si une étape échoue (pas connecté, nom déjà pris, pas d'identité git...), le projet généré est conservé, l'erreur est affichée et `mkdf` se termine avec le code 1. Un dossier qui est déjà un dépôt git n'est jamais modifié.
 
 ## Expansion d'accolades
 
