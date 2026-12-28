@@ -76,4 +76,6 @@ warn_unused_configs = true
 # pytest configuration
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--cov=mkdf --cov-report=html --cov-report=term-missing"
+addopts = "-q"
+markers = ["docker: needs a docker engine (skipped when docker compose is unavailable)"]
+pythonpath = ["."]
