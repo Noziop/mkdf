@@ -13,6 +13,7 @@ from ..validators.path import get_project_path
 from ..models.ports import get_interactive_port_config
 from ..models.mappings import create_template_mapping, create_component_mapping
 from ...core import create_from_template
+from .guided_creation import offer_github
 
 console = Console()
 
@@ -120,9 +121,11 @@ def interactive_create_from_template(banner_callback=None):
             try:
                 confirm = input(f"Create project '{project_name}' using template '{template_type}' at {full_project_path}? (y/n): ").lower()
                 if confirm == 'y':
-                    create_from_template(project_name, template_type, components, base_path=project_path, port_config=port_config)
+                    if not create_from_template(project_name, template_type, components, base_path=project_path, port_config=port_config):
+                        continue
                     print("\n✨ Project created successfully! ✨")
                     print(" You can now navigate to the project directory to start coding!")
+                    offer_github(project_name, full_project_path)
                     print("\n⏳ Returning to main menu in 7 seconds...")
                     time.sleep(7)
                     os.system('cls' if os.name == 'nt' else 'clear')
@@ -187,10 +190,12 @@ def interactive_create_docker_combo(banner_callback=None):
         confirm = input(f"Create Docker project '{project_name}' with {selected_components} at {full_path}? (y/n): ")
         if confirm.lower() == 'y':
             try:
-                create_from_template(project_name, 'docker', selected_components, base_path=project_path, port_config=port_config)
+                if not create_from_template(project_name, 'docker', selected_components, base_path=project_path, port_config=port_config):
+                    continue
                 print(f"Successfully created Docker project '{project_name}'!")
                 print("✨ Project created successfully! ✨")
                 print(" You can now navigate to the project directory to start coding!")
+                offer_github(project_name, full_path)
                 print("⏳ Returning to main menu in 5 seconds...")
                 time.sleep(5)
                 return

@@ -151,3 +151,42 @@ def test_guided_offer_declined(monkeypatch):
     monkeypatch.setattr(gh_mod, "publish_and_report", lambda *a: pytest.fail("declined"))
     monkeypatch.setattr(g.typer, "confirm", lambda *a, **k: False)
     g.offer_github("shop", "/x/shop")
+
+
+def _run_menu(monkeypatch, tmp_path, fn, inputs, created):
+    from mkdf.cli.interfaces import interactive_actions as ia
+
+    seen = []
+    monkeypatch.setattr(ia, "create_from_template", lambda *a, **k: created)
+    monkeypatch.setattr(ia, "offer_github", lambda name, path: seen.append((name, path)))
+    monkeypatch.setattr(ia, "get_project_path", lambda: str(tmp_path))
+    monkeypatch.setattr(ia, "get_interactive_port_config", lambda: {})
+    monkeypatch.setattr(ia, "show_templates_table", lambda: None)
+    monkeypatch.setattr(ia, "show_docker_components_table", lambda: None)
+    monkeypatch.setattr(ia.time, "sleep", lambda s: None)
+    monkeypatch.setattr(ia.os, "system", lambda c: 0)
+    it = iter(inputs)
+    monkeypatch.setattr("builtins.input", lambda *a: next(it))
+    fn()
+    return seen
+
+
+def test_menu_docker_combo_offers_github(monkeypatch, tmp_path):
+    from mkdf.cli.interfaces import interactive_actions as ia
+
+    seen = _run_menu(monkeypatch, tmp_path, ia.interactive_create_docker_combo, ["fastapi postgresql", "shop", "y"], True)
+    assert seen == [("shop", str(tmp_path / "shop"))]
+
+
+def test_menu_docker_combo_no_offer_when_creation_fails(monkeypatch, tmp_path):
+    from mkdf.cli.interfaces import interactive_actions as ia
+
+    seen = _run_menu(monkeypatch, tmp_path, ia.interactive_create_docker_combo, ["fastapi postgresql", "shop", "y", "0"], False)
+    assert seen == []
+
+
+def test_menu_template_offers_github(monkeypatch, tmp_path):
+    from mkdf.cli.interfaces import interactive_actions as ia
+
+    seen = _run_menu(monkeypatch, tmp_path, ia.interactive_create_from_template, ["fastapi", "api", "y"], True)
+    assert seen == [("api", str(tmp_path / "api"))]
