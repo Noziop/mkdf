@@ -11,7 +11,7 @@ class VueService(DockerService):
         
         environment = ['VITE_API_URL=http://localhost/api']
         if backend_type:
-            environment[0] = f'VITE_API_URL=http://{backend_type}:8000/api' # Assuming 8000 for backend for now
+            environment[0] = f'VITE_API_URL=__MKDF_API_URL__'
 
         return {
             'build': {
@@ -45,9 +45,9 @@ CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
             components = []
 
         backend_type = next((c for c in components if c in ['fastapi', 'flask', 'django', 'express', 'gofiber', 'laravel', 'symfony']), None)
-        api_url = 'http://localhost/api'
+        api_url = '__MKDF_API_URL__'
         if backend_type:
-            api_url = f'http://{backend_type}:8000/api' # Assuming 8000 for backend for now
+            api_url = f'__MKDF_API_URL__'
 
         return {
             'package.json': '''{
@@ -99,13 +99,26 @@ createApp(App).mount('#app')
   <div id="app">
     <h1>Hello Vue!</h1>
     <p>Your Vue app is running successfully.</p>
-    <p>Backend API URL: {api_url}</p>
+    <p>Backend API URL: {{{{ apiUrl }}}}</p>
+    <p>API status: {{{{ status }}}}</p>
   </div>
 </template>
 
 <script>
 export default {{
-  name: 'App'
+  name: 'App',
+  data() {{
+    return {{
+      apiUrl: import.meta.env.VITE_API_URL || '{api_url}',
+      status: 'checking...'
+    }}
+  }},
+  mounted() {{
+    fetch(`${{this.apiUrl}}/health`)
+      .then((r) => r.json())
+      .then((d) => {{ this.status = d.status }})
+      .catch((e) => {{ this.status = 'unreachable: ' + e.message }})
+  }}
 }}
 </script>
 

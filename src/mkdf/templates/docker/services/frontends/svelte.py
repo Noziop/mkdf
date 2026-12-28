@@ -11,7 +11,7 @@ class SvelteService(DockerService):
         
         environment = []
         if backend_type:
-            environment.append(f'VITE_API_URL=http://{backend_type}:8000/api') # Assuming 8000 for backend for now
+            environment.append(f'VITE_API_URL=__MKDF_API_URL__')
 
         return {
             'build': {
@@ -45,9 +45,9 @@ CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
             components = []
 
         backend_type = next((c for c in components if c in ['fastapi', 'flask', 'django', 'express', 'gofiber', 'laravel', 'symfony']), None)
-        api_url_display = 'http://localhost/api'
+        api_url_display = '__MKDF_API_URL__'
         if backend_type:
-            api_url_display = f'http://{backend_type}:8000/api' # Assuming 8000 for backend for now
+            api_url_display = f'__MKDF_API_URL__'
 
         return {
             'package.json': '''{
@@ -95,13 +95,25 @@ const app = new App({
 export default app
 ''',
             'src/App.svelte': f'''<script>
+  import {{ onMount }} from 'svelte';
   export let name = 'Svelte';
   const API_URL = import.meta.env.VITE_API_URL || '{api_url_display}';
+  let status = 'checking...';
+
+  onMount(async () => {{
+    try {{
+      const r = await fetch(`${{API_URL}}/health`);
+      status = (await r.json()).status;
+    }} catch (e) {{
+      status = 'unreachable: ' + e.message;
+    }}
+  }});
 </script>
 
 <main>
   <h1>Hello {{name}}!</h1>
   <p>Backend API URL: {{API_URL}}</p>
+  <p>API status: {{status}}</p>
 </main>
 
 <style>

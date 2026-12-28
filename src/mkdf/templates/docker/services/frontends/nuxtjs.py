@@ -11,7 +11,7 @@ class NuxtJSService(DockerService):
         
         environment = []
         if backend_type:
-            environment.append(f'NUXT_PUBLIC_API_URL=http://{backend_type}:8000/api') # Assuming 8000 for backend for now
+            environment.append(f'NUXT_PUBLIC_API_URL=__MKDF_API_URL__')
 
         return {
             'build': {
@@ -45,9 +45,9 @@ CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
             components = []
 
         backend_type = next((c for c in components if c in ['fastapi', 'flask', 'django', 'express', 'gofiber', 'laravel', 'symfony']), None)
-        api_url_display = 'http://localhost/api'
+        api_url_display = '__MKDF_API_URL__'
         if backend_type:
-            api_url_display = f'http://{backend_type}:8000/api' # Assuming 8000 for backend for now
+            api_url_display = f'__MKDF_API_URL__'
 
         return {
             'package.json': '''{
@@ -65,10 +65,26 @@ CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
   }
 }
 ''',
-            'app.vue': f'''<template>
+            'app.vue': f'''<script setup>
+const config = useRuntimeConfig()
+const apiBase = config.public.apiBase || '{api_url_display}'
+const status = ref('checking...')
+
+onMounted(async () => {{
+  try {{
+    const r = await fetch(`${{apiBase}}/health`)
+    status.value = (await r.json()).status
+  }} catch (e) {{
+    status.value = 'unreachable: ' + e.message
+  }}
+}})
+</script>
+
+<template>
   <div>
     <h1>Hello from Nuxt.js!</h1>
-    <p>Backend API URL: {{ $config.public.apiBase || '{api_url_display}'}}</p>
+    <p>Backend API URL: {{{{ apiBase }}}}</p>
+    <p>API status: {{{{ status }}}}</p>
   </div>
 </template>
 ''',
