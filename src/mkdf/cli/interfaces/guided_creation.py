@@ -15,6 +15,18 @@ from ...templates.template_factory import TEMPLATE_CATEGORIES
 
 console = Console()
 
+def offer_github(project_name: str, full_path: str):
+    """Offer to publish the new project on GitHub (only when the gh CLI is installed)."""
+    from ...github import gh_available, publish_and_report
+
+    if not gh_available():
+        return
+    print()
+    if typer.confirm("Create a GitHub repository for this project?", default=False):
+        public = typer.confirm("Make it public? (no = private)", default=False)
+        publish_and_report(full_path, project_name, public)
+
+
 def guided_template_selection(project_name: str, project_path: str, overwrite: bool = False):
     """Guide user through template selection with Rich table"""
     print()
@@ -42,6 +54,7 @@ def guided_template_selection(project_name: str, project_path: str, overwrite: b
 
     full_path = os.path.join(project_path, project_name)
     print_success_confirmation(project_name, full_path, selected_template)
+    offer_github(project_name, full_path)
 
 
 def guided_docker_combo(project_name: str, project_path: str, overwrite: bool = False):
@@ -112,6 +125,7 @@ def guided_docker_combo(project_name: str, project_path: str, overwrite: bool = 
 
     full_path = os.path.join(project_path, project_name)
     print_success_confirmation(project_name, full_path, 'docker')
+    offer_github(project_name, full_path)
 
 def guided_create_mode(project_name: str = None, force: bool = False):
     """Guided project creation with simple prompts"""

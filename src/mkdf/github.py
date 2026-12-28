@@ -1,0 +1,118 @@
+"""Publish a freshly generated project to a new GitHub repository, using git and the GitHub CLI (`gh`)."""
+import re
+import shutil
+import subprocess
+from pathlib import Path
+from typing import List, Optional
+
+from rich.console import Console
+
+console = Console()
+
+GITIGNORE = """# dependencies and build output
+node_modules/
+vendor/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+dist/
+build/
+.next/
+.nuxt/
+.angular/
+
+# local configuration (copy .env.example to .env)
+.env
+
+# editors and OS
+.idea/
+.vscode/
+.DS_Store
+"""
+
+INITIAL_COMMIT_MESSAGE = "chore: initial commit from mkdf"
+
+
+class GithubError(Exception):
+    """Raised when the repository could not be created; the message explains why and what to do."""
+
+
+def repo_name(project_name: str) -> str:
+    """A GitHub-valid repository name: letters, digits, '-', '_' and '.' only."""
+    name = re.sub(r"[^A-Za-z0-9._-]+", "-", project_name or "").strip("-.")
+    if not name:
+        raise GithubError(f"Cannot derive a GitHub repository name from '{project_name}'.")
+    return name
+
+
+def gh_available() -> bool:
+    return shutil.which("gh") is not None
+
+
+def _run(args: List[str], cwd: Path, what: str) -> str:
+    try:
+        result = subprocess.run(args, cwd=cwd, capture_output=True, text=True)
+    except FileNotFoundError:
+        raise GithubError(f"'{args[0]}' was not found on your PATH.")
+    if result.returncode != 0:
+        details = (result.stderr or result.stdout or "").strip()
+        raise GithubError(f"{what} failed: {details}" if details else f"{what} failed.")
+    return result.stdout
+
+
+def check_prerequisites(cwd: Path) -> None:
+    if shutil.which("git") is None:
+        raise GithubError("git is not installed.")
+    if not gh_available():
+        raise GithubError("The GitHub CLI (gh) is not installed. See https://cli.github.com/")
+    try:
+        authenticated = subprocess.run(["gh", "auth", "status"], cwd=cwd, capture_output=True, text=True).returncode == 0
+    except FileNotFoundError:
+        authenticated = False
+    if not authenticated:
+        raise GithubError("You are not logged in to GitHub. Run: gh auth login")
+
+
+def publish_to_github(project_dir: str, project_name: str, public: bool = False) -> None:
+    """git init + initial commit, then `gh repo create` (private by default) and push.
+
+    The project directory is left untouched on failure, except for the local git
+    repository that may have been created before the failing step.
+    """
+    path = Path(project_dir)
+    name = repo_name(project_name)
+    check_prerequisites(path)
+
+    if (path / ".git").exists():
+        raise GithubError(f"{path} is already a git repository; nothing was created on GitHub.")
+
+    if not (path / ".gitignore").exists():
+        (path / ".gitignore").write_text(GITIGNORE)
+    # the generated .env only holds placeholders, but it is local configuration: share a template instead
+    env, example = path / ".env", path / ".env.example"
+    if env.exists() and not example.exists():
+        shutil.copyfile(env, example)
+
+    _run(["git", "init", "-b", "main"], path, "git init")
+    _run(["git", "add", "-A"], path, "git add")
+    _run(["git", "commit", "-m", INITIAL_COMMIT_MESSAGE], path,
+         "git commit (is user.name / user.email configured? try: git config --global user.name 'Your Name')")
+
+    visibility = "--public" if public else "--private"
+    _run(["gh", "repo", "create", name, visibility, "--source", ".", "--remote", "origin", "--push",
+          "--description", "Generated with MKDF"], path, "gh repo create")
+
+
+def publish_and_report(project_dir: str, project_name: str, public: bool = False) -> bool:
+    """Run publish_to_github and print the outcome; returns True on success."""
+    kind = "public" if public else "private"
+    console.print(f"\n🐙 Creating a {kind} GitHub repository...", style="cyan")
+    try:
+        publish_to_github(project_dir, project_name, public)
+    except GithubError as e:
+        console.print(f"❌ GitHub step failed: {e}", style="red")
+        console.print("The project itself was created; you can publish it later with `gh repo create`.", style="yellow")
+        return False
+    console.print(f"✅ Repository created and pushed ({kind}). See it with: cd {project_dir} && gh repo view --web", style="green")
+    return True

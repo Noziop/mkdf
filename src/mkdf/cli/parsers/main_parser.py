@@ -47,7 +47,9 @@ def create(
     grafana_port: int = typer.Option(None, "--grafana-port", help="Grafana port"),
     traefik_port: int = typer.Option(None, "--traefik-port", help="Traefik HTTP port"),
     traefik_https_port: int = typer.Option(None, "--traefik-https-port", help="Traefik HTTPS port"),
-    traefik_dashboard_port: int = typer.Option(None, "--traefik-dashboard-port", help="Traefik dashboard port")
+    traefik_dashboard_port: int = typer.Option(None, "--traefik-dashboard-port", help="Traefik dashboard port"),
+    github: bool = typer.Option(False, "--github", help="Create a GitHub repository for the project (needs git and gh; private unless --public)"),
+    public: bool = typer.Option(False, "--public", help="With --github: make the repository public"),
 ):
     """
     Create a new project from template or Docker combo.
@@ -72,7 +74,9 @@ def create(
         grafana_port,
         traefik_port,
         traefik_https_port,
-        traefik_dashboard_port
+        traefik_dashboard_port,
+        github=github,
+        public=public,
     )
 
 @app.callback()
