@@ -26,7 +26,7 @@ class NuxtJSService(DockerService):
         }
 
     def get_dockerfile_content(self):
-        return '''FROM node:18-alpine
+        return '''FROM node:20-alpine
 
 WORKDIR /app
 
@@ -37,7 +37,7 @@ COPY . .
 
 EXPOSE 3000
 
-CMD ["npm", "run", "dev"]
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
 '''
 
     def get_files(self, components: Optional[List[str]] = None) -> Dict[str, str]:
@@ -61,8 +61,7 @@ CMD ["npm", "run", "dev"]
     "postinstall": "nuxt prepare"
   },
   "devDependencies": {
-    "@nuxt/devtools": "latest",
-    "nuxt": "^3.7.4"
+    "nuxt": "^3.15.0"
   }
 }
 ''',

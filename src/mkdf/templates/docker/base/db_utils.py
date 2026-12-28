@@ -11,7 +11,7 @@ def detect_database_service(components: List[str]) -> Optional[Dict[str, Any]]:
                 'fastapi': 'psycopg2-binary',
                 'django': 'psycopg2-binary>=2.9,<3.0',
                 'flask': 'psycopg2-binary',
-                'gofiber': 'github.com/jinzhu/gorm/dialects/postgres',
+                'gofiber': 'gorm.io/driver/postgres',
                 'laravel': 'doctrine/dbal',
                 'symfony': 'doctrine/dbal'
             }
@@ -24,7 +24,7 @@ def detect_database_service(components: List[str]) -> Optional[Dict[str, Any]]:
                 'fastapi': 'pymysql',
                 'django': 'mysqlclient>=2.1,<2.2',
                 'flask': 'PyMySQL',
-                'gofiber': 'github.com/jinzhu/gorm/dialects/mysql',
+                'gofiber': 'gorm.io/driver/mysql',
                 'laravel': 'doctrine/dbal',
                 'symfony': 'doctrine/dbal'
             }
@@ -37,7 +37,7 @@ def detect_database_service(components: List[str]) -> Optional[Dict[str, Any]]:
                 'fastapi': 'pymysql',
                 'django': 'mysqlclient>=2.1,<2.2',
                 'flask': 'PyMySQL',
-                'gofiber': 'github.com/jinzhu/gorm/dialects/mysql',
+                'gofiber': 'gorm.io/driver/mysql',
                 'laravel': 'doctrine/dbal',
                 'symfony': 'doctrine/dbal'
             }
@@ -73,7 +73,7 @@ def detect_all_database_services(components: List[str]) -> List[Dict[str, Any]]:
                 'fastapi': 'psycopg2-binary',
                 'django': 'psycopg2-binary>=2.9,<3.0',
                 'flask': 'psycopg2-binary',
-                'gofiber': 'github.com/jinzhu/gorm/dialects/postgres',
+                'gofiber': 'gorm.io/driver/postgres',
                 'laravel': 'doctrine/dbal',
                 'symfony': 'doctrine/dbal'
             }
@@ -86,7 +86,7 @@ def detect_all_database_services(components: List[str]) -> List[Dict[str, Any]]:
                 'fastapi': 'pymysql',
                 'django': 'mysqlclient>=2.1,<2.2',
                 'flask': 'PyMySQL',
-                'gofiber': 'github.com/jinzhu/gorm/dialects/mysql',
+                'gofiber': 'gorm.io/driver/mysql',
                 'laravel': 'doctrine/dbal',
                 'symfony': 'doctrine/dbal'
             }
@@ -99,7 +99,7 @@ def detect_all_database_services(components: List[str]) -> List[Dict[str, Any]]:
                 'fastapi': 'pymysql',
                 'django': 'mysqlclient>=2.1,<2.2',
                 'flask': 'PyMySQL',
-                'gofiber': 'github.com/jinzhu/gorm/dialects/mysql',
+                'gofiber': 'gorm.io/driver/mysql',
                 'laravel': 'doctrine/dbal',
                 'symfony': 'doctrine/dbal'
             }
