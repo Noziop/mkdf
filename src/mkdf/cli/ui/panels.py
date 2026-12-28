@@ -19,7 +19,7 @@ def print_success_confirmation(project_name: str, project_path: str, template_ty
     elif template_type == 'fastapi':
         next_steps = "Next steps:\n  cd " + project_path + "\n  pip install -r requirements.txt\n  python main.py"
     elif template_type == 'docker':
-        next_steps = "Next steps:\n  cd " + project_path + "\n  docker-compose up -d\n  # Then follow your README for service details"
+        next_steps = "Next steps:\n  cd " + project_path + "\n  docker compose up -d\n  # Then follow your README for service details"
     elif template_type == 'custom':
         next_steps = "Next steps:\n  cd " + project_path + "\n  Happy coding! 🚀"
     else:

@@ -1,4 +1,5 @@
 import typer
+from importlib.metadata import PackageNotFoundError, version as _pkg_version
 from typing import Optional, List
 
 from ..commands.create import create_command
@@ -18,6 +19,15 @@ app = typer.Typer(
     add_completion=False,
     invoke_without_command=True,
 )
+
+def _version_callback(value: bool):
+    if value:
+        try:
+            typer.echo(f"mkdf {_pkg_version('mkdf')}")
+        except PackageNotFoundError:
+            typer.echo("mkdf (version unknown: package not installed)")
+        raise typer.Exit()
+
 
 @app.command()
 def create(
@@ -69,6 +79,10 @@ def create(
 def main(
     ctx: typer.Context,
     i: bool = typer.Option(False, "-i", "--interactive", help="Launch interactive mode"),
+    version: bool = typer.Option(
+        None, "--version", "-V", callback=_version_callback, is_eager=True,
+        help="Show the version and exit",
+    ),
 ):
     """MKDF - Professional project structure creator.
     This tool allows you to create complex project structures with ease, using templates or Docker combos.
