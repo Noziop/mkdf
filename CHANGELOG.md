@@ -8,6 +8,9 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+### Changed
+- README (English, shown on PyPI) and `README_FR.md` rewritten for the current feature set; documentation rewritten in `docs/en/` and `docs/fr/` (installation, usage, Docker stacks, web UI, development).
+
 ## [0.2.2] - 2026-12-28
 
 ### Added

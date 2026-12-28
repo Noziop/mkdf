@@ -11,6 +11,8 @@
 ![Cherish your git flow or perish](https://img.shields.io/badge/Cherish%20your%20gitflow-or%20perish-red)
 ![Survived rm -rf *](https://img.shields.io/badge/SURVIVED-rm%20--rf%20*-red)
 
+[Français](https://github.com/Noziop/mkdf/blob/main/README_FR.md) · [Documentation](https://github.com/Noziop/mkdf/blob/main/docs/en/index.md) · [Changelog](https://github.com/Noziop/mkdf/blob/main/CHANGELOG.md)
+
 ---
 
 > **One command to create them all,  
@@ -21,91 +23,127 @@
 
 ## Why mkdf?
 
-**You’re tired of boilerplate.**  
+**You're tired of boilerplate.**  
 So was I.  
-MKDF exists because we’re done wasting life on project scaffolding.  
-Folders, files, docker combos: all automated.
+MKDF exists because we're done wasting life on project scaffolding.  
+Folders, files, Docker stacks: all automated.
 
-_TL;DR: Type, hit enter, and mkdf does in milliseconds what took you hours. No bs, no fluff, no time to waste._
+_TL;DR: Type, hit enter, and mkdf does in seconds what took you hours. No bs, no fluff, no time to waste._
 
 ---
 
-### New here? Start fast
+## Install
 
+```bash
+pipx install mkdf      # recommended (isolated, works on PEP 668 systems like Ubuntu 24.04)
+mkdf --version
 ```
+
+Need Docker? Only to *run* the generated stacks: Docker Engine + Compose v2 (`docker compose`).
+More options (pip in a venv, from source): [installation guide](https://github.com/Noziop/mkdf/blob/main/docs/en/installation.md).
+
+---
+
+## Quick start
+
+```bash
+mkdf                    # interactive menu, follow the prompts
+mkdf create             # guided creation
 mkdf --help
-mkdf
-mkdf create
-```
-And follow the prompts.
-
----
-
-### Features (yes, already works)
-
-- **CLI-first:** Type, hit enter, done.
-- **Docker combos:** Auto port/subnet, compose-ready.
-- **Templates:** React, Vue, FastAPI, Flask, Express, Laravel (+ soon).
-- **Brace expansion:**  
-  ```
-  mkdf {api,utils}/test_{a,b}.py
-  tree my-app
-  ```
-  (forests, not trees)
-
-- **"God mode":**  
-  ```
-  mkdf create my-app fastapi vue redis traefik --backend-port 8080 --frontend-port 3000
-  ```
-
----
-
-## ⚡️ Status (v0.1.1 alpha)
-
-- **Stable:** CLI, templates, docker combos, brace expansion.
-- **WIP:** .env, backend, web UI (FastAPI+Vue).
-- **Next:** Smart DB config, plugin system, cloud, PRs welcome.
-
----
-
-## 🚀 Install
-
-```
-pip install mkdf
 ```
 
----
+### A full stack in one line
 
-## 🛠 Usage
-
+```bash
+mkdf create my-stack docker fastapi vue postgresql traefik
+cd my-stack
+docker compose up -d
 ```
-mkdf create my-f-api fastapi
-mkdf my-app/{src/{api,models,services},docs/{README.md,INSTALL.md},tests/test_api.py,.env}
+
+You get a `docker-compose.yml`, a `backend/` and a `frontend/` that already talk to each other:
+
+- free host ports and a free subnet are found for you (ports reserved by stopped Docker containers are skipped too);
+- the frontend knows the real URL of the API and displays `GET /api/health`;
+- the backend allows the frontend origin (CORS) and exposes `/api/health`;
+- databases have healthchecks and the backend waits for them (`depends_on: service_healthy`);
+- with Traefik, everything is served on `http://my-stack.localhost:<port>` (`/api` goes to the backend).
+
+Pick your own ports if you want:
+
+```bash
 mkdf create my-stack docker fastapi vue redis traefik --backend-port 8080 --frontend-port 3000
-tree -h my-stack
 ```
+
+### Brace expansion
+
+```bash
+mkdf my-app/{src/{api,models,services},docs/{README.md,INSTALL.md},tests/test_api.py,.env}
+mkdf 'api/{models,routes}/{user,order}.py'      # quote it: mkdf expands it itself
+tree my-app
+```
+
+### Single templates
+
+```bash
+mkdf create my-api fastapi        # flask, express, django, laravel, slim ...
+mkdf create my-site vue           # react, nextjs, nuxtjs, angular, svelte ...
+mkdf create notes simple          # static, low_level
+```
+
+---
+
+## What can go in a Docker stack?
+
+| Kind | Components |
+|---|---|
+| Backends | `fastapi`, `flask`, `django`, `express`, `gofiber`, `symfony`, `laravel` (stub) |
+| Frontends | `react`, `vue`, `nextjs`, `nuxtjs`, `angular`, `svelte` |
+| Databases | `postgresql`, `mysql`, `mariadb`, `mongodb` |
+| Cache / queue | `redis`, `rabbitmq`, `celery` (requires `redis` in the same stack) |
+| Proxy | `traefik`, `nginx` |
+| Monitoring | `prometheus`, `grafana`, `loki`, `promtail` |
+
+Details, ports and wiring rules: [Docker stacks](https://github.com/Noziop/mkdf/blob/main/docs/en/docker-stacks.md).
+
+---
+
+## Status (v0.2.x)
+
+- **Tested for real** (`docker compose up`, HTTP checks): FastAPI, Flask, Django, Express, Go Fiber and Symfony backends; React, Vue, Next.js, Nuxt, Angular and Svelte frontends; PostgreSQL, MySQL/MariaDB and MongoDB; Traefik, Prometheus, Grafana, Loki.
+- **Tested on every commit** (CI): a matrix of 66 stack combinations goes through `docker compose config`, plus unit and end-to-end tests of the CLI and the web API.
+- **Known limits**:
+  - `laravel` is only a skeleton (no `artisan`, no web server in front of php-fpm, no health/CORS).
+  - Symfony exposes `/api/health` but no CORS.
+  - The generated apps are development setups: placeholder secrets, database ports published on the host. Do not deploy them as is.
+  - The web UI is experimental: see [Web UI](https://github.com/Noziop/mkdf/blob/main/docs/en/web-ui.md).
+  - Not verified yet: the frontend `fetch` in a real browser, and database queries from the generated apps.
+- **Next**: Laravel as a real project, safer defaults (random secrets), plugin system. PRs welcome.
+
+---
+
+## Documentation
+
+- [Installation](https://github.com/Noziop/mkdf/blob/main/docs/en/installation.md)
+- [Usage (CLI, templates, brace expansion)](https://github.com/Noziop/mkdf/blob/main/docs/en/usage.md)
+- [Docker stacks](https://github.com/Noziop/mkdf/blob/main/docs/en/docker-stacks.md)
+- [Web UI](https://github.com/Noziop/mkdf/blob/main/docs/en/web-ui.md)
+- [Development & releases](https://github.com/Noziop/mkdf/blob/main/docs/en/development.md)
+- [Mantra](https://github.com/Noziop/mkdf/blob/main/docs/mantra_en.md)
 
 ---
 
 ## Contribution & Feedback
 
-- Bugs or 🚀 ideas? [Open an issue](https://github.com/Noziop/mkdf/issues).
+- Bugs or ideas? [Open an issue](https://github.com/Noziop/mkdf/issues).
 - Use. Break. Contribute. PR. Fork. Yell.
 - This is a tool *from a dev for devs*.  
-  Feedback welcome (I’m done with solo rants).
-
----
-
-## Docs
-
-**WIP** — I’m rewriting all docs to reflect latest features.
-*You want to help? Open a PR or hit me by issues!*
+  Feedback welcome (I'm done with solo rants).
 
 ---
 
 ## License
 
-[GNU AGPL v3.0](LICENSE) — Free as in freedom, not as in SaaS-taking.  
+[GNU AGPL v3.0](https://github.com/Noziop/mkdf/blob/main/LICENSE) — Free as in freedom, not as in SaaS-taking.  
 Commercial/SaaS use? [license@buildme.it](mailto:license@buildme.it)
 
 ---
