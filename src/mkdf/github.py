@@ -1,4 +1,5 @@
 """Publish a freshly generated project to a new GitHub repository, using git and the GitHub CLI (`gh`)."""
+import platform
 import re
 import shutil
 import subprocess
@@ -50,6 +51,40 @@ def gh_available() -> bool:
     return shutil.which("gh") is not None
 
 
+def gh_authenticated(cwd: Optional[Path] = None) -> bool:
+    """True when `gh auth status` succeeds (always False when gh is missing)."""
+    try:
+        return subprocess.run(["gh", "auth", "status"], cwd=cwd, capture_output=True, text=True).returncode == 0
+    except FileNotFoundError:
+        return False
+
+
+def gh_login() -> bool:
+    """Run `gh auth login` attached to the terminal (it is interactive); True once authenticated."""
+    try:
+        subprocess.run(["gh", "auth", "login"])
+    except (FileNotFoundError, KeyboardInterrupt):
+        return False
+    return gh_authenticated()
+
+
+def install_hint() -> str:
+    """How to install gh on this system. MKDF only suggests the command, it never runs it."""
+    system = platform.system()
+    if system == "Darwin" and shutil.which("brew"):
+        cmd = "brew install gh"
+    elif system == "Windows" and shutil.which("winget"):
+        cmd = "winget install --id GitHub.cli"
+    elif system == "Linux":
+        cmd = next((c for tool, c in (("apt", "sudo apt install gh"), ("dnf", "sudo dnf install gh"),
+                                      ("pacman", "sudo pacman -S github-cli"), ("zypper", "sudo zypper install gh"))
+                    if shutil.which(tool)), None)
+    else:
+        cmd = None
+    link = "https://cli.github.com/"
+    return f"{cmd}   (or see {link})" if cmd else f"see {link}"
+
+
 def _run(args: List[str], cwd: Path, what: str) -> str:
     try:
         result = subprocess.run(args, cwd=cwd, capture_output=True, text=True)
@@ -65,12 +100,8 @@ def check_prerequisites(cwd: Path) -> None:
     if shutil.which("git") is None:
         raise GithubError("git is not installed.")
     if not gh_available():
-        raise GithubError("The GitHub CLI (gh) is not installed. See https://cli.github.com/")
-    try:
-        authenticated = subprocess.run(["gh", "auth", "status"], cwd=cwd, capture_output=True, text=True).returncode == 0
-    except FileNotFoundError:
-        authenticated = False
-    if not authenticated:
+        raise GithubError(f"The GitHub CLI (gh) is not installed. Install it: {install_hint()}")
+    if not gh_authenticated(cwd):
         raise GithubError("You are not logged in to GitHub. Run: gh auth login")
 
 

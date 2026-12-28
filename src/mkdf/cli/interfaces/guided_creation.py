@@ -16,15 +16,29 @@ from ...templates.template_factory import TEMPLATE_CATEGORIES
 console = Console()
 
 def offer_github(project_name: str, full_path: str):
-    """Offer to publish the new project on GitHub (only when the gh CLI is installed)."""
-    from ...github import gh_available, publish_and_report
+    """Offer to publish the new project on GitHub.
 
-    if not gh_available():
-        return
+    gh missing: print how to install it (never installs anything). gh not logged in:
+    offer to run `gh auth login`. The login is only requested once the user wants a repository.
+    """
+    from ... import github as gh
+
     print()
-    if typer.confirm("Create a GitHub repository for this project?", default=False):
-        public = typer.confirm("Make it public? (no = private)", default=False)
-        publish_and_report(full_path, project_name, public)
+    if not gh.gh_available():
+        console.print(f"[dim]🐙 To publish projects on GitHub, install the GitHub CLI: {gh.install_hint()}[/dim]")
+        return
+    if not typer.confirm("Create a GitHub repository for this project?", default=False):
+        return
+    if not gh.gh_authenticated():
+        console.print("You are not logged in to GitHub.", style="yellow")
+        if not typer.confirm("Run `gh auth login` now?", default=True):
+            console.print("Skipped. Run `gh auth login`, then publish with `gh repo create`.", style="yellow")
+            return
+        if not gh.gh_login():
+            console.print("❌ Login did not complete; the repository was not created.", style="red")
+            return
+    public = typer.confirm("Make it public? (no = private)", default=False)
+    gh.publish_and_report(full_path, project_name, public)
 
 
 def guided_template_selection(project_name: str, project_path: str, overwrite: bool = False):

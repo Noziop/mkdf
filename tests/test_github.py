@@ -123,12 +123,14 @@ def test_existing_gitignore_is_kept(fake_gh, tmp_path):
     assert (project / ".gitignore").read_text() == "custom\n"
 
 
-def test_guided_offer_is_silent_without_gh(monkeypatch):
+def test_guided_offer_without_gh_only_prints_install_hint(monkeypatch, capsys):
     from mkdf.cli.interfaces import guided_creation as g
 
     monkeypatch.setattr(gh_mod, "gh_available", lambda: False)
     monkeypatch.setattr(g.typer, "confirm", lambda *a, **k: pytest.fail("must not ask when gh is missing"))
+    monkeypatch.setattr(gh_mod, "install_hint", lambda: "HINT-CMD")
     g.offer_github("p", "/tmp/p")
+    assert "HINT-CMD" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("answers,expected_public", [([True, False], False), ([True, True], True)])
@@ -137,6 +139,7 @@ def test_guided_offer_asks_then_publishes(monkeypatch, answers, expected_public)
 
     seen = {}
     monkeypatch.setattr(gh_mod, "gh_available", lambda: True)
+    monkeypatch.setattr(gh_mod, "gh_authenticated", lambda cwd=None: True)
     monkeypatch.setattr(gh_mod, "publish_and_report", lambda path, name, public: seen.update(path=path, name=name, public=public) or True)
     it = iter(answers)
     monkeypatch.setattr(g.typer, "confirm", lambda *a, **k: next(it))
@@ -151,6 +154,80 @@ def test_guided_offer_declined(monkeypatch):
     monkeypatch.setattr(gh_mod, "publish_and_report", lambda *a: pytest.fail("declined"))
     monkeypatch.setattr(g.typer, "confirm", lambda *a, **k: False)
     g.offer_github("shop", "/x/shop")
+
+
+def _logged_out(monkeypatch, login_ok):
+    from mkdf.cli.interfaces import guided_creation as g
+
+    state = {"in": False, "login_calls": 0, "published": []}
+    monkeypatch.setattr(gh_mod, "gh_available", lambda: True)
+    monkeypatch.setattr(gh_mod, "gh_authenticated", lambda cwd=None: state["in"])
+
+    def login():
+        state["login_calls"] += 1
+        state["in"] = login_ok
+        return login_ok
+
+    monkeypatch.setattr(gh_mod, "gh_login", login)
+    monkeypatch.setattr(gh_mod, "publish_and_report", lambda path, name, public: state["published"].append((name, public)) or True)
+    return g, state
+
+
+def test_guided_offer_logs_in_then_publishes(monkeypatch):
+    g, state = _logged_out(monkeypatch, True)
+    answers = iter([True, True, False])  # create? login now? public?
+    monkeypatch.setattr(g.typer, "confirm", lambda *a, **k: next(answers))
+    g.offer_github("shop", "/x/shop")
+    assert state["login_calls"] == 1 and state["published"] == [("shop", False)]
+
+
+def test_guided_offer_login_declined(monkeypatch):
+    g, state = _logged_out(monkeypatch, True)
+    answers = iter([True, False])
+    monkeypatch.setattr(g.typer, "confirm", lambda *a, **k: next(answers))
+    g.offer_github("shop", "/x/shop")
+    assert state["login_calls"] == 0 and state["published"] == []
+
+
+def test_guided_offer_login_failed(monkeypatch):
+    g, state = _logged_out(monkeypatch, False)
+    answers = iter([True, True])
+    monkeypatch.setattr(g.typer, "confirm", lambda *a, **k: next(answers))
+    g.offer_github("shop", "/x/shop")
+    assert state["login_calls"] == 1 and state["published"] == []
+
+
+def test_login_not_asked_when_user_declines_repository(monkeypatch):
+    g, state = _logged_out(monkeypatch, True)
+    monkeypatch.setattr(g.typer, "confirm", lambda *a, **k: False)
+    g.offer_github("shop", "/x/shop")
+    assert state["login_calls"] == 0
+
+
+@pytest.mark.parametrize("system,tools,expected", [
+    ("Darwin", {"brew"}, "brew install gh"),
+    ("Windows", {"winget"}, "winget install --id GitHub.cli"),
+    ("Linux", {"dnf"}, "sudo dnf install gh"),
+    ("Linux", {"pacman"}, "sudo pacman -S github-cli"),
+    ("Linux", set(), "https://cli.github.com/"),
+    ("FreeBSD", set(), "https://cli.github.com/"),
+])
+def test_install_hint(monkeypatch, system, tools, expected):
+    monkeypatch.setattr(gh_mod.platform, "system", lambda: system)
+    monkeypatch.setattr(gh_mod.shutil, "which", lambda t: "/bin/" + t if t in tools else None)
+    assert expected in gh_mod.install_hint()
+
+
+def test_gh_login_runs_interactive_login(fake_gh):
+    assert gh_mod.gh_login() is True
+    assert calls(fake_gh)[0].startswith("auth login")
+
+
+def test_missing_gh_error_includes_install_hint(monkeypatch, tmp_path):
+    monkeypatch.setattr(gh_mod, "gh_available", lambda: False)
+    monkeypatch.setattr(gh_mod, "install_hint", lambda: "HINT-CMD")
+    with pytest.raises(gh_mod.GithubError, match="HINT-CMD"):
+        gh_mod.check_prerequisites(tmp_path)
 
 
 def _run_menu(monkeypatch, tmp_path, fn, inputs, created):
