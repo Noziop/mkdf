@@ -11,7 +11,7 @@ class AngularService(DockerService):
         
         environment = []
         if backend_type:
-            environment.append(f'NG_APP_API_URL=http://{backend_type}:8000/api') # Assuming 8000 for backend for now
+            environment.append(f'NG_APP_API_URL=__MKDF_API_URL__')
 
         return {
             'build': {
@@ -45,9 +45,9 @@ CMD ["ng", "serve", "--host", "0.0.0.0"]
             components = []
 
         backend_type = next((c for c in components if c in ['fastapi', 'flask', 'django', 'express', 'gofiber', 'laravel', 'symfony']), None)
-        api_url_display = 'http://localhost/api'
+        api_url_display = '__MKDF_API_URL__'
         if backend_type:
-            api_url_display = f'http://{backend_type}:8000/api' # Assuming 8000 for backend for now
+            api_url_display = f'__MKDF_API_URL__'
 
         return {
             'package.json': '''{
@@ -183,22 +183,30 @@ CMD ["ng", "serve", "--host", "0.0.0.0"]
 ''',
             'src/main.ts': "import { platformBrowserDynamic } from '@angular/platform-browser-dynamic';\nimport { AppModule } from './app/app.module';\n\nplatformBrowserDynamic().bootstrapModule(AppModule)\n  .catch(err => console.error(err));",
             'src/app/app.module.ts': "import { NgModule } from '@angular/core';\nimport { BrowserModule } from '@angular/platform-browser';\nimport { AppComponent } from './app.component';\n\n@NgModule({\n  declarations: [\n    AppComponent\n  ],\n  imports: [\n    BrowserModule\n  ],\n  providers: [],\n  bootstrap: [AppComponent]\n})\nexport class AppModule { }",
-            'src/app/app.component.ts': f'''import {{ Component }} from '@angular/core';
+            'src/app/app.component.ts': f'''import {{ Component, OnInit }} from '@angular/core';
 
 @Component({{
   selector: 'app-root',
   template: `
     <div style="text-align:center">
-      <h1>
-        Welcome to {{{{ title }}}}!
-      </h1>
-      <p>Backend API URL: {api_url_display}</p>
+      <h1>Welcome to {{{{ title }}}}!</h1>
+      <p>Backend API URL: {{{{ apiUrl }}}}</p>
+      <p>API status: {{{{ status }}}}</p>
     </div>
   `,
   styleUrls: []
 }})
-export class AppComponent {{
+export class AppComponent implements OnInit {{
   title = 'angular-app';
+  apiUrl = '{api_url_display}';
+  status = 'checking...';
+
+  ngOnInit(): void {{
+    fetch(`${{this.apiUrl}}/health`)
+      .then((r) => r.json())
+      .then((d) => {{ this.status = d.status; }})
+      .catch((e) => {{ this.status = 'unreachable: ' + e.message; }});
+  }}
 }}
 '''
         }
