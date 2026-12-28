@@ -116,7 +116,8 @@ def create_template_web(data: dict):
     project_name = data.get('project_name', '')
     template_type = data.get('template_type', '')
     try:
-        create_from_template(project_name, template_type, overwrite=True)
+        if not create_from_template(project_name, template_type, overwrite=True):
+            return {"message": f"Could not create project '{project_name}' from template '{template_type}'.", "success": False}
         return {"message": f"Successfully created project '{project_name}' from template '{template_type}'.", "success": True}
     except ValueError as e:
         return {"message": f"Error: {e}", "success": False}
@@ -139,7 +140,8 @@ def create_docker_web(data: dict):
     project_name = data.get('project_name', '')
     components = data.get('components', [])
     try:
-        create_from_template(project_name, 'docker', components, overwrite=True)
+        if not create_from_template(project_name, 'docker', components, overwrite=True):
+            return {"message": f"Could not create Docker project '{project_name}' with components {components}.", "success": False}
         return {"message": f"Successfully created Docker project '{project_name}' with components {components}.", "success": True}
     except ValueError as e:
         return {"message": f"Error: {e}", "success": False}
