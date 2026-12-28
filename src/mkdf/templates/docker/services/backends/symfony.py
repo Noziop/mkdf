@@ -130,6 +130,12 @@ use Symfony\\Component\\Routing\\Attribute\\Route;
 
 class HomeController
 {
+    #[Route('/api/health', name: 'api_health')]
+    public function health(): JsonResponse
+    {
+        return new JsonResponse(['status' => 'ok']);
+    }
+
     #[Route('/', name: 'home')]
     public function __invoke(): JsonResponse
     {

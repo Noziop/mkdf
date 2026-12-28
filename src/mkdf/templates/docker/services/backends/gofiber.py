@@ -63,11 +63,19 @@ import (
 \t"fmt"
 \t"os"
 
-\t"github.com/gofiber/fiber/v2"{db_import}
+\t"github.com/gofiber/fiber/v2"
+\t"github.com/gofiber/fiber/v2/middleware/cors"{db_import}
 )
 
 func main() {{
 \tapp := fiber.New()
+
+\t// comma-separated list injected by docker-compose; empty = default (any origin)
+\tapp.Use(cors.New(cors.Config{{AllowOrigins: os.Getenv("CORS_ORIGINS")}}))
+
+\tapp.Get("/api/health", func(c *fiber.Ctx) error {{
+\t\treturn c.JSON(fiber.Map{{"status": "ok"}})
+\t}})
 
 \tif os.Getenv("DATABASE_URL") == "" {{
 \t\tfmt.Println("DATABASE_URL is not set")

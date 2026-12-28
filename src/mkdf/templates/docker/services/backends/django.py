@@ -62,7 +62,7 @@ DATABASES = {
 }
 DEFAULT_AUTO_FIELD = "django_mongodb_backend.fields.ObjectIdAutoField"
 '''
-            return settings, ['Django>=5.2,<5.3', db_config['req']['django']]
+            return settings, ['Django>=5.2,<5.3', 'django-cors-headers>=4.3', db_config['req']['django']]
         engines = {'postgresql': ('postgresql', 'POSTGRES', 'POSTGRES_DB', 5432),
                    'mysql': ('mysql', 'MYSQL', 'MYSQL_DATABASE', 3306),
                    'mariadb': ('mysql', 'MARIADB', 'MARIADB_DATABASE', 3306)}  # Django uses its mysql backend for MariaDB
@@ -79,14 +79,14 @@ DATABASES = {{
     }}
 }}
 '''
-        return settings, ['Django>=4.0,<5.0', db_config['req']['django']]
+        return settings, ['Django>=4.0,<5.0', 'django-cors-headers>=4.3', db_config['req']['django']]
 
     def get_files(self, components: Optional[List[str]] = None) -> Dict[str, str]:
         if components is None:
             components = []
 
         db_config = detect_database_service(components)
-        requirements = ['Django>=4.0,<5.0']
+        requirements = ['Django>=4.0,<5.0', 'django-cors-headers>=4.3']
         if db_config:
             db_settings, requirements = self._database_settings(db_config)
         else:
@@ -127,7 +127,12 @@ DEBUG = os.environ.get('DEBUG', 'True') == 'True'
 
 ALLOWED_HOSTS = ['*']
 
+# comma-separated list injected by docker-compose; empty = allow any origin (dev)
+CORS_ALLOWED_ORIGINS = [o for o in os.environ.get('CORS_ORIGINS', '').split(',') if o]
+CORS_ALLOW_ALL_ORIGINS = not CORS_ALLOWED_ORIGINS
+
 INSTALLED_APPS = [
+    'corsheaders',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -137,6 +142,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -179,9 +185,16 @@ USE_TZ = True
 STATIC_URL = '/static/'
 ''',
             'myproject/urls.py': '''from django.contrib import admin
+from django.http import JsonResponse
 from django.urls import path
 
+
+def health(request):
+    return JsonResponse({"status": "ok"})
+
+
 urlpatterns = [
+    path('api/health', health),
     path('admin/', admin.site.urls),
 ]
 ''',
