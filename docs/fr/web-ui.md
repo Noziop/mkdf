@@ -2,29 +2,21 @@
 
 MKDF fournit une petite interface dans le navigateur et son API. Elle couvre les trois mêmes actions que le CLI : créer dossiers/fichiers à partir d'un motif d'accolades (avec aperçu), créer un projet depuis un modèle, et créer une stack Docker (avec aperçu du `docker-compose.yml`).
 
-> **État : expérimentale.** L'interface fonctionne, mais la commande `mkdf web` est encore en cours de refonte (voir plus bas). Préférez le CLI pour un vrai travail.
+> **État : expérimentale.** L'interface fonctionne, mais attendez-vous à des aspérités. Préférez le CLI pour un vrai travail.
 
 ## Lancer l'interface
 
-L'interface complète (pages + API) est l'application FastAPI `mkdf.web.server:app`. Une fois le paquet installé :
-
 ```bash
-python -m uvicorn mkdf.web.server:app --port 9500
-```
-
-Avec une installation pipx, utilisez le Python de l'environnement MKDF : `~/.local/share/pipx/venvs/mkdf/bin/python -m uvicorn mkdf.web.server:app --port 9500` (le dossier exact dépend de votre configuration pipx, voir `pipx environment`). uvicorn est déjà une dépendance de MKDF.
-
-Ouvrez ensuite <http://localhost:9500>. Les projets sont créés relativement au dossier où le serveur a été lancé.
-
-## Commande `mkdf web`
-
-```bash
-mkdf web start --back-port 9500 --front-port 3000
-mkdf web status
+mkdf web start                 # serveur en arrière-plan sur le premier port libre à partir de 9500
+mkdf web start --port 9600     # choisir le port (le suivant libre est pris s'il est occupé)
+mkdf web start --no-detach     # lancer dans ce terminal, Ctrl+C pour arrêter
+mkdf web status                # PID et URL
 mkdf web stop
 ```
 
-`mkdf web start` démarre une API minimale sur le port backend et tente de lancer un serveur de développement Vite pour une application Vue séparée. Cette seconde partie ne marche que depuis les sources après `npm install` dans `src/mkdf/web/frontend` ; avec une installation PyPI elle échoue avec `vite: not found`. `mkdf web status` et `mkdf web stop` s'appuient sur un fichier PID que `start` n'écrit pas encore : ils répondent « not running ». Faire démarrer l'interface complète par `mkdf web` est prévu.
+Ouvrez ensuite l'URL affichée par `start` (par défaut <http://localhost:9500>). Le serveur en arrière-plan écrit son journal dans `~/.config/mkdf/web.log`. Les projets sont créés relativement au dossier où `mkdf web start` a été lancé.
+
+Le port par défaut vient de `web_port_start` dans `~/.config/mkdf/config.json` (voir [Utilisation](usage.md#configuration)).
 
 ## Points d'entrée de l'API
 
