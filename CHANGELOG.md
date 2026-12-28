@@ -8,8 +8,17 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-28
+
 ### Changed
 - README (English, shown on PyPI) and `README_FR.md` rewritten for the current feature set; documentation rewritten in `docs/en/` and `docs/fr/` (installation, usage, Docker stacks, web UI, development).
+- `mkdf web start` now runs the complete web interface (pages and API) on a free port, in the background by default (`--no-detach` to stay in the terminal). `--port` replaces `--back-port` / `--front-port`.
+- A plain `mkdf` run no longer creates `~/.config/mkdf/web.db`.
+
+### Fixed
+- Brace expansion inserted a `/` after a prefix containing one: `'a/f_{1,2}.py'` gave `a/f_/1.py`. Expansion now matches bash.
+- `mkdf web status` and `mkdf web stop` never saw the server (no PID file was written), and the Vue dev server failed with `vite: not found` on PyPI installs.
+- Selecting `celery` without `redis` generated an invalid `docker-compose.yml`; `redis` is now added automatically.
 
 ## [0.2.2] - 2026-12-28
 
@@ -64,7 +73,8 @@ See [docs/changelog-legacy/CHANGELOG_0.1.1.txt](docs/changelog-legacy/CHANGELOG_
 ## C version (legacy)
 Frozen at tag `v1.0.0-c`.
 
-[Unreleased]: https://github.com/Noziop/mkdf/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/Noziop/mkdf/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/Noziop/mkdf/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/Noziop/mkdf/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/Noziop/mkdf/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/Noziop/mkdf/compare/v0.1.2...v0.2.0
