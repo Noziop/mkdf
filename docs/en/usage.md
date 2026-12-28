@@ -65,7 +65,7 @@ Rules of thumb:
 
 - A path ending in a file name with an extension (or a dot-file) creates a **file**; anything else creates a **directory**.
 - Nested groups and several groups per path are supported.
-- Known difference from bash: when a literal prefix that already contains a `/` is directly followed by text and a brace group (for example `'a/f_{1,2}.py'`), MKDF inserts a `/` before the group. Put the file name in the group (`'a/{f_1,f_2}.py'`) or let your shell expand the braces.
+- Expansion follows bash: text before and after a group is concatenated as is, no separator is ever added (`'a/f_{1,2}.py'` gives `a/f_1.py` and `a/f_2.py`).
 
 ## Configuration
 

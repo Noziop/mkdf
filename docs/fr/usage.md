@@ -65,7 +65,7 @@ mkdf 'img/{1..3}.png'                           # plages numériques et lettres 
 
 - Un chemin qui se termine par un nom de fichier avec extension (ou un fichier caché) crée un **fichier** ; tout le reste crée un **dossier**.
 - Les groupes imbriqués et plusieurs groupes par chemin sont gérés.
-- Différence connue avec bash : quand un préfixe littéral contenant déjà un `/` est directement suivi de texte puis d'un groupe d'accolades (par exemple `'a/f_{1,2}.py'`), MKDF insère un `/` avant le groupe. Mettez le nom de fichier dans le groupe (`'a/{f_1,f_2}.py'`) ou laissez votre shell développer les accolades.
+- L'expansion suit bash : le texte avant et après un groupe est concaténé tel quel, aucun séparateur n'est jamais ajouté (`'a/f_{1,2}.py'` donne `a/f_1.py` et `a/f_2.py`).
 
 ## Configuration
 
