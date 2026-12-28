@@ -106,10 +106,15 @@ settings = Settings()
             requirements.append(db_config['req']['fastapi'])
 
         return {
-            'app/main.py': '''from fastapi import FastAPI
+            'app/main.py': '''import os
+
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1.router import api_router
 from app.core.config import settings
+
+# comma-separated list injected by docker-compose (the real frontend origin)
+cors_origins = [o for o in os.getenv("CORS_ORIGINS", "").split(",") if o] or settings.BACKEND_CORS_ORIGINS
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -118,13 +123,18 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.BACKEND_CORS_ORIGINS,
+    allow_origins=cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 app.include_router(api_router, prefix=settings.API_V1_STR)
+
+@app.get("/api/health")
+async def api_health():
+    return {"status": "ok"}
+
 
 @app.get("/")
 async def root():

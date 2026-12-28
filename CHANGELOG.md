@@ -1,0 +1,43 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
+and the project adheres to [Semantic Versioning](https://semver.org/).
+
+Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
+
+## [0.2.0] - 2026-12-28
+
+Focus: generate **Docker Compose stacks that run out of the box**. Every preset was
+validated with `docker compose config` and most were run with a real `docker compose up`.
+
+### Added
+- Frontend-to-backend wiring: a browser-reachable API URL is baked into each frontend (Traefik host or published backend port); backends expose `GET /api/health` and read `CORS_ORIGINS`.
+- CORS support for Express, Go Fiber and Django.
+- Healthchecks for stateful services and `depends_on` with `condition: service_healthy`.
+- Host-port allocation that avoids ports in use and ports reserved by Docker containers.
+- Regression suite (284 tests, including `docker compose config` over 66 combinations) and a GitHub Actions workflow (Python 3.10 and 3.12).
+
+### Changed
+- Compose files are emitted with PyYAML instead of string concatenation.
+- Compose project names are slugified.
+- `rebuild_mkdf.sh` installs MKDF into its own virtualenv (PEP 668 safe).
+- Traefik upgraded to v3.6 (v3.0 is incompatible with recent Docker engines); Laravel 12 / PHP 8.3; Go 1.25 for Go Fiber.
+- Legacy changelog moved to `docs/changelog-legacy/`.
+- Old tests that target removed modules are skipped (see `pyproject.toml`).
+
+### Fixed
+- Wrong internal ports and invalid YAML in generated compose files.
+- Django and Flask with MongoDB.
+- Frontends failing with `vite: not found` (bind mount hiding `node_modules`), and Laravel/Symfony `vendor` being hidden.
+- Symfony, Go Fiber, Angular, Svelte and Nuxt templates that did not start.
+- Grafana datasources YAML, Traefik port keys (`None:80`), port clashes for Loki/RabbitMQ/nginx.
+- nginx `depends_on` and config volume pointing at non-existent paths.
+
+## [0.1.2]
+See [docs/changelog-legacy/CHANGELOG_0.1.1.txt](docs/changelog-legacy/CHANGELOG_0.1.1.txt) and the git history.
+
+## C version (legacy)
+Frozen at tag `v1.0.0-c`.
+
+[0.2.0]: https://github.com/Noziop/mkdf/compare/v0.1.2...v0.2.0

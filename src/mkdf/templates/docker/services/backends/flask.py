@@ -68,6 +68,10 @@ CORS(app)
 def hello_world():
     return 'Hello, from Flask!'
 
+@app.route('/api/health')
+def api_health():
+    return jsonify({"status": "ok"})
+
 @app.route('/api/v1/health')
 def health_check():
     db_url = os.environ.get('DATABASE_URL')

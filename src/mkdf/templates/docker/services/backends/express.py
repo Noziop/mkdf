@@ -24,7 +24,7 @@ class ExpressService(DockerService):
             'container_name': '${PROJECT_NAME:-fullstack}-backend',
             'ports': ['3000'],
             'environment': environment,
-            'volumes': ['./backend:/app'],
+            'volumes': ['./backend:/app', '/app/node_modules'],
             'networks': ['app-network']
         }
 
@@ -54,7 +54,8 @@ CMD ["npm", "start"]
 
         db_config = detect_database_service(components)
         dependencies = {
-            "express": "^4.18.2"
+            "express": "^4.18.2",
+            "cors": "^2.8.5"
         }
         if db_config and 'express' in db_config['req']:
             dependencies[db_config['req']['express']] = "*"
@@ -72,8 +73,17 @@ CMD ["npm", "start"]
         return {
             'package.json': json.dumps(package_json, indent=2),
             'server.js': '''const express = require('express');
+const cors = require('cors');
 const app = express();
 const port = 3000;
+
+// comma-separated list injected by docker-compose; empty = allow any origin (dev)
+const origins = (process.env.CORS_ORIGINS || '').split(',').filter(Boolean);
+app.use(cors(origins.length ? { origin: origins } : {}));
+
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok' });
+});
 
 app.get('/', (req, res) => {
   res.send('Hello from Express!');

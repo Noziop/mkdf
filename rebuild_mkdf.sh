@@ -45,8 +45,10 @@ fi
 # Étape 1: Désinstaller l'ancienne version
 echo
 log_info "Step 1: Uninstalling existing MKDF..."
-if pip show mkdf > /dev/null 2>&1; then
-    pip uninstall mkdf -y
+# Debian/Ubuntu refuse "pip install" system-wide (PEP 668): MKDF lives in its own venv.
+MKDF_VENV="${MKDF_VENV:-$HOME/.local/share/mkdf/venv}"
+if [ -x "$MKDF_VENV/bin/pip" ] && "$MKDF_VENV/bin/pip" show mkdf > /dev/null 2>&1; then
+    "$MKDF_VENV/bin/pip" uninstall mkdf -y
     log_info "MKDF uninstalled successfully"
 else
     log_warning "MKDF not currently installed"
@@ -75,10 +77,19 @@ log_info "Found wheel: $WHEEL_FILE"
 # Étape 4: Installer le nouveau wheel
 echo
 log_info "Step 4: Installing new MKDF..."
-if ! pip install "$WHEEL_FILE"; then
+if [ ! -x "$MKDF_VENV/bin/pip" ]; then
+    python3 -m venv "$MKDF_VENV" || { log_error "Could not create venv $MKDF_VENV"; exit 1; }
+fi
+if ! "$MKDF_VENV/bin/pip" install --force-reinstall "$WHEEL_FILE"; then
     log_error "Installation failed!"
     exit 1
 fi
+mkdir -p "$HOME/.local/bin"
+if [ -e "$HOME/.local/bin/mkdf" ] && [ ! -L "$HOME/.local/bin/mkdf" ]; then
+    log_error "$HOME/.local/bin/mkdf exists and is not a symlink (old C binary?). Remove it first."
+    exit 1
+fi
+ln -sfn "$MKDF_VENV/bin/mkdf" "$HOME/.local/bin/mkdf"
 
 # Add ~/.local/bin to PATH for the quick test
 export PATH="$HOME/.local/bin:$PATH"
@@ -106,8 +117,8 @@ if [[ "$RESTART_WEB" == "y" ]]; then
         log_info "Web server started successfully."
     else
         log_error "Failed to start the web server."
+        exit 1
     fi
-    exit 1
 fi
 
 echo

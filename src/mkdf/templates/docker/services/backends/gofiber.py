@@ -29,16 +29,15 @@ class GoFiberService(DockerService):
         return config
 
     def get_dockerfile_content(self) -> Optional[str]:
-        return '''FROM golang:1.19-alpine
+        return '''FROM golang:1.25-alpine
+# let Go fetch a newer toolchain if a dependency requires it
+ENV GOTOOLCHAIN=auto
 
 WORKDIR /app
 
-COPY go.mod ./
-RUN go mod download
-
 COPY . .
-
-RUN go build -o /go-fiber-app
+# resolves dependencies and writes go.sum
+RUN go mod tidy && go build -o /go-fiber-app .
 
 EXPOSE 3000
 
@@ -50,61 +49,45 @@ CMD ["/go-fiber-app"]
             components = []
 
         db_config = detect_database_service(components)
-        
-        go_mod_content = '''module my-gofiber-app
 
-        go 1.19
-
-        require github.com/gofiber/fiber/v2 v2.40.1
-        '''
-        main_go_content = '''package main
-
-        import "github.com/gofiber/fiber/v2"
-
-        func main() {
-            app := fiber.New()
-
-            app.Get("/", func(c *fiber.Ctx) error {
-                return c.SendString("Hello, from Go Fiber!")
-            })
-
-            app.Listen(":3000")
-        }
-        '''
-
-        if db_config:
-                    go_mod_content += f'\nrequire {db_config["req"]["gofiber"]}'
-                    main_go_content = f'''package main
-
-        import (
-            "github.com/gofiber/fiber/v2"
-            "fmt"
-            "os"
-            "{db_config['req']['gofiber']}"
+        go_mod_content = (
+            'module my-gofiber-app\n\n'
+            'go 1.22\n\n'
+            'require github.com/gofiber/fiber/v2 v2.52.5\n'
         )
+        # blank import: `go mod tidy` fetches the driver, nothing is left unused
+        db_import = f'\n\t_ "{db_config["req"]["gofiber"]}"' if db_config else ''
+        main_go_content = f'''package main
 
-        func main() {{
-            app := fiber.New()
+import (
+\t"fmt"
+\t"os"
 
-            dbURL := os.Getenv("DATABASE_URL")
-            if dbURL == "" {{
-                fmt.Println("DATABASE_URL environment variable not set.")
-                // Handle error or use a default database
-            }}
+\t"github.com/gofiber/fiber/v2"
+\t"github.com/gofiber/fiber/v2/middleware/cors"{db_import}
+)
 
-            // Example: Connect to database (replace with actual connection logic)
-            // db, err := gorm.Open(postgres.Open(dbURL), &gorm.Config{{}})
-            // if err != nil {{
-            // 	panic("failed to connect database")
-            // }}
+func main() {{
+\tapp := fiber.New()
 
-            app.Get("/", func(c *fiber.Ctx) error {{
-                return c.SendString("Hello, from Go Fiber!")
-            }})
+\t// comma-separated list injected by docker-compose; empty = default (any origin)
+\tapp.Use(cors.New(cors.Config{{AllowOrigins: os.Getenv("CORS_ORIGINS")}}))
 
-            app.Listen(":3000")
-        }}
-        '''
+\tapp.Get("/api/health", func(c *fiber.Ctx) error {{
+\t\treturn c.JSON(fiber.Map{{"status": "ok"}})
+\t}})
+
+\tif os.Getenv("DATABASE_URL") == "" {{
+\t\tfmt.Println("DATABASE_URL is not set")
+\t}}
+
+\tapp.Get("/", func(c *fiber.Ctx) error {{
+\t\treturn c.SendString("Hello, from Go Fiber!")
+\t}})
+
+\tapp.Listen(":3000")
+}}
+'''
 
         return {
             'go.mod': go_mod_content,

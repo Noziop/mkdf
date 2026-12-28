@@ -26,22 +26,59 @@ def create_with_progress(description: str):
         transient=True,
     )
 
+def docker_reserved_ports() -> set:
+    """Host ports reserved by Docker containers, running or not.
+
+    A crashed/restarting container is not listening, so a plain bind() succeeds, yet Docker
+    still refuses to publish the same port ("port is already allocated").
+    """
+    reserved = set()
+    try:
+        ids = subprocess.run(["docker", "ps", "-a", "-q"], capture_output=True, text=True,
+                             check=True, timeout=10).stdout.split()
+        if not ids:
+            return reserved
+        out = subprocess.run(["docker", "inspect", "--format", "{{json .HostConfig.PortBindings}}", *ids],
+                             capture_output=True, text=True, check=True, timeout=20).stdout
+        for line in out.splitlines():
+            bindings = json.loads(line or "null") or {}
+            for entries in bindings.values():
+                for entry in entries or []:
+                    host_port = entry.get("HostPort")
+                    if host_port and host_port.isdigit():
+                        reserved.add(int(host_port))
+    except (subprocess.SubprocessError, FileNotFoundError, ValueError, OSError):
+        pass  # no docker, daemon down, ...: fall back to the bind() check alone
+    return reserved
+
+
+def is_port_free(port: int, reserved=None) -> bool:
+    """True if nothing listens on the port and no Docker container has reserved it."""
+    if reserved is None:
+        reserved = docker_reserved_ports()
+    if port in reserved:
+        return False
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        try:
+            s.bind(('127.0.0.1', port))
+            return True
+        except OSError:
+            return False
+
+
 def find_free_port(start_port=1025, max_attempts=500):
-    """Find an available port, skipping well-known system ports."""
+    """Find an available port, skipping well-known system ports and ports reserved by Docker."""
     if start_port < 1024:
         logging.warning(f"Specified start_port {start_port} is in the system port range (1-1023). Starting search from 1024.")
         start_port = 1024
 
+    reserved = docker_reserved_ports()
     for port in range(start_port, start_port + max_attempts):
-        try:
-            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-                s.bind(('127.0.0.1', port))
-                logging.info(f"Found free port: {port}")
-                return port
-        except OSError as e:
-            logging.debug(f"Port {port} is in use, trying next. Error: {e}")
-            continue
-    
+        if is_port_free(port, reserved):
+            logging.info(f"Found free port: {port}")
+            return port
+        logging.debug(f"Port {port} is in use, trying next.")
+
     logging.error(f"Could not find a free port in the range {start_port}-{start_port + max_attempts}")
     raise RuntimeError(f"No free port found in range {start_port}-{start_port + max_attempts}")
 

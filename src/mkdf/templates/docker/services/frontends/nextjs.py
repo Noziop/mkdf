@@ -11,7 +11,7 @@ class NextJSService(DockerService):
         
         environment = []
         if backend_type:
-            environment.append(f'NEXT_PUBLIC_API_URL=http://{backend_type}:8000/api') # Assuming 8000 for backend for now
+            environment.append(f'NEXT_PUBLIC_API_URL=__MKDF_API_URL__')
 
         return {
             'build': {
@@ -21,7 +21,7 @@ class NextJSService(DockerService):
             'container_name': '${PROJECT_NAME:-fullstack}-frontend',
             'ports': ['3000'],
             'environment': environment,
-            'volumes': ['./frontend:/app'],
+            'volumes': ['./frontend:/app', '/app/node_modules'],
             'networks': ['app-network']
         }
 
@@ -45,9 +45,9 @@ CMD ["npm", "run", "dev"]
             components = []
 
         backend_type = next((c for c in components if c in ['fastapi', 'flask', 'django', 'express', 'gofiber', 'laravel', 'symfony']), None)
-        api_url_display = 'http://localhost/api'
+        api_url_display = '__MKDF_API_URL__'
         if backend_type:
-            api_url_display = f'http://{backend_type}:8000/api' # Assuming 8000 for backend for now
+            api_url_display = f'__MKDF_API_URL__'
 
         return {
             'package.json': '''{
@@ -67,11 +67,24 @@ CMD ["npm", "run", "dev"]
   }
 }
 ''',
-            'pages/index.js': f'''export default function Home() {{
+            'pages/index.js': f'''import {{ useEffect, useState }} from 'react'
+
+export default function Home() {{
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || '{api_url_display}'
+  const [status, setStatus] = useState('checking...')
+
+  useEffect(() => {{
+    fetch(`${{apiUrl}}/health`)
+      .then((r) => r.json())
+      .then((d) => setStatus(d.status))
+      .catch((e) => setStatus('unreachable: ' + e.message))
+  }}, [apiUrl])
+
   return (
     <div>
       <h1>Hello from Next.js!</h1>
-      <p>Backend API URL: {{process.env.NEXT_PUBLIC_API_URL || '{api_url_display}'}}</p>
+      <p>Backend API URL: {{apiUrl}}</p>
+      <p>API status: {{status}}</p>
     </div>
   )
 }}

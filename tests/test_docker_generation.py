@@ -25,7 +25,7 @@ class TestDockerGeneration(unittest.TestCase):
         compose_content = project_structure['docker-compose.yml']
         self.assertIn('services:', compose_content)
         self.assertIn('fastapi:', compose_content)
-        self.assertIn('depends_on:\n      - mariadb', compose_content)
+        self.assertIn('depends_on:\n      mariadb:\n        condition: service_healthy', compose_content)
         self.assertIn('DATABASE_URL=mysql+pymysql://${MARIADB_USER}:${MARIADB_PASSWORD}@mariadb:3306/${MARIADB_DATABASE}', compose_content)
 
         # Verify backend config
@@ -55,7 +55,7 @@ class TestDockerGeneration(unittest.TestCase):
         compose_content = project_structure['docker-compose.yml']
         self.assertIn('services:', compose_content)
         self.assertIn('django:', compose_content)
-        self.assertIn('depends_on:\n      - postgresql', compose_content)
+        self.assertIn('depends_on:\n      postgresql:\n        condition: service_healthy', compose_content)
 
         # Verify backend config
         self.assertIn('backend', project_structure)

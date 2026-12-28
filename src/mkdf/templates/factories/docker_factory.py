@@ -1,8 +1,12 @@
 from typing import List, Dict, Any, Optional
 from pathlib import Path
 from ..docker.registry import get_service
+from ..docker.ports import get_service_port
+from ..docker.naming import slugify_project_name
+from ..docker.healthchecks import get_healthcheck
+import yaml
 from ..docker.base.db_utils import detect_database_service, detect_all_database_services
-from ...utils import find_free_port, find_free_subnet
+from ...utils import find_free_port, find_free_subnet, is_port_free
 from ...config.config_manager import ConfigManager
 import ipaddress
 import socket
@@ -12,6 +16,17 @@ config_manager = ConfigManager()
 class PortConfig(dict):
     pass
 
+
+class _ComposeDumper(yaml.SafeDumper):
+    """Indent list items under their key, the usual docker-compose style."""
+    def increase_indent(self, flow=False, indentless=False):
+        return super().increase_indent(flow, False)
+
+
+def dump_compose(data: Dict[str, Any]) -> str:
+    return yaml.dump(data, Dumper=_ComposeDumper, sort_keys=False,
+                     default_flow_style=False, allow_unicode=True, width=1000)
+
 class DockerfileFactory:
     @staticmethod
     def create(component: str, components: Optional[List[str]] = None) -> Optional[str]:
@@ -19,6 +34,9 @@ class DockerfileFactory:
         return service.get_dockerfile_content()
 
 ProjectStructure = Dict[str, Any]
+
+# services/frontends/* use this placeholder; the real URL is only known once ports are allocated
+API_URL_PLACEHOLDER = '__MKDF_API_URL__'
 
 class DockerComposeFactory:
     @staticmethod
@@ -32,6 +50,8 @@ class DockerComposeFactory:
             components = []
         if project_name is None:
             project_name = "fullstack-app"
+        # Directory names may contain spaces/uppercase; Compose identifiers may not.
+        project_name = slugify_project_name(project_name)
         if port_config is None:
             port_config = {}
 
@@ -47,9 +67,10 @@ class DockerComposeFactory:
             'frontend': port_config.get('frontend'),
             'database': port_config.get('database'),
             'redis': port_config.get('redis'),
-            'traefik_port': port_config.get('traefik_port'),
+            # the interactive menu uses 'traefik' / 'traefik_dashboard'; accept both spellings
+            'traefik_port': port_config.get('traefik_port', port_config.get('traefik')),
             'traefik_https_port': port_config.get('traefik_https_port'),
-            'traefik_dashboard_port': port_config.get('traefik_dashboard_port'),
+            'traefik_dashboard_port': port_config.get('traefik_dashboard_port', port_config.get('traefik_dashboard')),
             'subnet': port_config.get('subnet'),
             'prometheus': port_config.get('prometheus'),
             'grafana': port_config.get('grafana')
@@ -60,16 +81,11 @@ class DockerComposeFactory:
         docker_compose_volumes = {}
         network_name = f"{project_name}_app-network"
         
-        docker_compose_networks = {
-            network_name: {
-                'driver': 'bridge',
-                'ipam': {
-                    'config': [{
-                        'subnet': final_port_config.get('subnet')
-                    }]
-                }
-            }
-        }
+        network_config: Dict[str, Any] = {'driver': 'bridge'}
+        if final_port_config.get('subnet'):
+            network_config['ipam'] = {'config': [{'subnet': final_port_config['subnet']}]}
+        docker_compose_networks = {network_name: network_config}
+        used_host_ports = set()
 
         # .env file generation
         env_vars = [f'PROJECT_NAME={project_name}']
@@ -95,66 +111,74 @@ class DockerComposeFactory:
                 raise ValueError(f"Service not found for component: {component}")
             service_config = service.get_service_config(components)
 
-            # Apply port configuration
-            port_key = None
-            internal_port = None
+            # Apply port configuration (internal ports come from docker/ports.py)
+            port_info = get_service_port(component)
+            http_port = None  # internal port Traefik should route to
 
-            if component in ['fastapi', 'flask', 'django', 'express']:
-                port_key = 'backend'
-                internal_port = 8000
-            elif component in ['vue', 'react', 'angular', 'svelte']:
-                port_key = 'frontend'
-                internal_port = 3000
-            elif component in ['postgresql', 'mysql', 'mariadb', 'mongodb']:
-                port_key = 'database'
-                internal_port = 5432
-            elif component == 'redis':
-                port_key = 'redis'
-                internal_port = 6379
-            
-            if port_key:
-                external_port = final_port_config.get(port_key)
-                
-                if external_port is not None:
-                    service_config['ports'] = [f"{external_port}:{internal_port}"]
-                else:
-                    # Fallback to internal port if external is not found (shouldn't happen with find_free_port)
-                    service_config['ports'] = [f"{internal_port}:{internal_port}"]
-
+            if port_info and port_info.role:
+                external_port = final_port_config.get(port_info.role)
+                if external_port is None or int(external_port) in used_host_ports:
+                    # not configured, or already taken by another service of the same role
+                    external_port = find_free_port(int(external_port or port_info.internal))
+                    while external_port in used_host_ports:
+                        external_port = find_free_port(external_port + 1)
+                external_port = int(external_port)
+                used_host_ports.add(external_port)
+                service_config['ports'] = [f"{external_port}:{port_info.internal}"]
+                if port_info.http and port_info.role in ('backend', 'frontend'):
+                    http_port = (port_info.role, port_info.internal)
             elif component == 'traefik':
-                service_config['ports'] = [
-                    f"{final_port_config.get('traefik_port')}:80",
-                    f"{final_port_config.get('traefik_https_port')}:443",
-                    f"{final_port_config.get('traefik_dashboard_port')}:8080"
-                ]
+                mappings = []
+                for key, default, internal in (('traefik_port', 8080, 80),
+                                               ('traefik_https_port', 8443, 443),
+                                               ('traefik_dashboard_port', 8081, 8080)):
+                    host = final_port_config.get(key)
+                    if host is None or int(host) in used_host_ports:
+                        host = find_free_port(int(host or default))
+                        while host in used_host_ports:
+                            host = find_free_port(host + 1)
+                    host = int(host)
+                    used_host_ports.add(host)
+                    mappings.append(f"{host}:{internal}")
+                service_config['ports'] = mappings
+
+            elif service_config.get('ports'):
+                # services without a configurable role (loki, rabbitmq, nginx...): keep their
+                # preferred host port when free, otherwise pick the next free one
+                remapped = []
+                for mapping in service_config['ports']:
+                    host, _, internal = str(mapping).rpartition(':')
+                    preferred = int(host or internal)
+                    if preferred < 1024:  # privileged: 80 -> 8080
+                        preferred += 8000
+                    if preferred in used_host_ports or not is_port_free(preferred):
+                        preferred = find_free_port(preferred)
+                        while preferred in used_host_ports:
+                            preferred = find_free_port(preferred + 1)
+                    used_host_ports.add(preferred)
+                    remapped.append(f"{preferred}:{internal}")
+                service_config['ports'] = remapped
 
             # Inject Traefik labels conditionally
-            if 'traefik' in components:
-                
-                
-                labels_to_add = []
-                if port_key == 'backend' and internal_port:
-                    labels_to_add.extend([
-                        "traefik.enable=true",
-                        f"traefik.http.routers.{project_name}-backend.rule=Host(`{project_name}.localhost`) && PathPrefix(`/api`)",
-                        f"traefik.http.routers.{project_name}-backend.entrypoints=web",
-                        f"traefik.http.services.{project_name}-backend.loadbalancer.server.port={internal_port}"
-                    ])
-                elif port_key == 'frontend' and internal_port:
-                    labels_to_add.extend([
-                        "traefik.enable=true",
-                        f"traefik.http.routers.{project_name}-frontend.rule=Host(`{project_name}.localhost`)",
-                        f"traefik.http.routers.{project_name}-frontend.entrypoints=web",
-                        f"traefik.http.services.{project_name}-frontend.loadbalancer.server.port={internal_port}"
-                    ])
-                
-                if labels_to_add:
-                    if 'labels' not in service_config:
-                        service_config['labels'] = []
-                    service_config['labels'].extend(labels_to_add)
+            if 'traefik' in components and http_port:
+                role, internal_port = http_port
+                rule = f"Host(`{project_name}.localhost`)"
+                if role == 'backend':
+                    rule += " && PathPrefix(`/api`)"
+                prefix = f"traefik.http.routers.{project_name}-{role}"
+                service_config.setdefault('labels', []).extend([
+                    "traefik.enable=true",
+                    f"{prefix}.rule={rule}",
+                    f"{prefix}.entrypoints=web",
+                    f"traefik.http.services.{project_name}-{role}.loadbalancer.server.port={internal_port}",
+                ])
 
             if 'networks' in service_config:
                 service_config['networks'] = [network_name]
+
+            healthcheck = get_healthcheck(component)
+            if healthcheck and 'healthcheck' not in service_config:
+                service_config['healthcheck'] = healthcheck
 
             docker_compose_services[component] = service_config
 
@@ -163,7 +187,7 @@ class DockerComposeFactory:
                     if ':' in volume_mapping:
                         volume_name = volume_mapping.split(':')[0]
                         if not volume_name.startswith('.') and not volume_name.startswith('/'):
-                            docker_compose_volumes[volume_name] = None
+                            docker_compose_volumes[volume_name] = {}
 
             component_path = service_config.get('build', {}).get('context', f'./{component}').lstrip('./')
             files = service.get_files(components)
@@ -192,45 +216,67 @@ class DockerComposeFactory:
                             current_dict[part] = {}
                         current_dict = current_dict[part]
 
-        # Construct docker-compose.yml
-        compose_content = ["version: '3.8'", "", "services:"]
-        for service_name, service_config in docker_compose_services.items():
-            compose_content.append(f"  {service_name}:")
-            for key, value in service_config.items():
-                if key == 'build' and isinstance(value, dict):
-                    compose_content.append("    build:")
-                    compose_content.append(f"      context: {value['context']}")
-                    if 'dockerfile' in value:
-                        compose_content.append(f"      dockerfile: {value['dockerfile']}")
-                elif isinstance(value, list):
-                    compose_content.append(f"    {key}:")
-                    for item in value:
-                        compose_content.append(f"      - {item}")
-                elif isinstance(value, dict):
-                    compose_content.append(f"    {key}:")
-                    for sub_key, sub_value in value.items():
-                        compose_content.append(f"      {sub_key}: {sub_value}")
-                else:
-                    compose_content.append(f"    {key}: {value}")
-            compose_content.append("")
+        # --- Wire frontend <-> backend ---------------------------------------------------
+        # A browser cannot resolve Docker service names, so the frontend must use a URL that is
+        # reachable from the host: the Traefik hostname when present, else the published port.
+        def _host_port(service_name: str) -> Optional[str]:
+            ports = docker_compose_services.get(service_name, {}).get('ports') or []
+            return str(ports[0]).split(':')[0] if ports else None
 
+        def _role(component: str) -> Optional[str]:
+            info = get_service_port(component)
+            return info.role if info else None
+
+        backend = next((c for c in components if _role(c) == 'backend'), None)
+        frontends = [c for c in components if _role(c) == 'frontend']
+        traefik_web = _host_port('traefik') if 'traefik' in docker_compose_services else None
+        routed = bool(backend and any(str(l).startswith('traefik.enable') for l in
+                                      docker_compose_services[backend].get('labels', [])))
+        if backend and routed and traefik_web:
+            api_base = f"http://{project_name}.localhost:{traefik_web}"
+        elif backend and _host_port(backend):
+            api_base = f"http://localhost:{_host_port(backend)}"
+        else:
+            api_base = "http://localhost"
+        api_url = f"{api_base}/api"
+
+        def _bake(node):
+            if isinstance(node, dict):
+                return {k: _bake(v) for k, v in node.items()}
+            if isinstance(node, list):
+                return [_bake(v) for v in node]
+            if isinstance(node, str):
+                return node.replace(API_URL_PLACEHOLDER, api_url)
+            return node
+
+        project_structure = _bake(project_structure)
+        for cfg in docker_compose_services.values():
+            if 'environment' in cfg:
+                cfg['environment'] = _bake(cfg['environment'])
+
+        if backend and frontends:
+            origins = [f"http://localhost:{_host_port(f)}" for f in frontends if _host_port(f)]
+            if routed and traefik_web:
+                origins.append(f"http://{project_name}.localhost:{traefik_web}")
+            if origins:
+                docker_compose_services[backend].setdefault('environment', []).append(
+                    "CORS_ORIGINS=" + ",".join(origins))
+
+        # Wait for healthy dependencies instead of merely started ones
+        for cfg in docker_compose_services.values():
+            deps = cfg.get('depends_on')
+            if isinstance(deps, list):
+                cfg['depends_on'] = {
+                    dep: {'condition': 'service_healthy' if 'healthcheck' in docker_compose_services.get(dep, {})
+                          else 'service_started'}
+                    for dep in deps
+                }
+
+        # Construct docker-compose.yml (no obsolete top-level 'version' key)
+        compose: Dict[str, Any] = {'services': docker_compose_services}
         if docker_compose_volumes:
-            compose_content.append("volumes:")
-            for volume_name in docker_compose_volumes.keys():
-                compose_content.append(f"  {volume_name}:")
-            compose_content.append("")
-
-        compose_content.append("networks:")
-        for network_name_key, network_config in docker_compose_networks.items():
-            compose_content.append(f"  {network_name_key}:")
-            for key, value in network_config.items():
-                if isinstance(value, dict):
-                    compose_content.append(f"    {key}:")
-                    for sub_key, sub_value in value.items():
-                        compose_content.append(f"      {sub_key}: {sub_value}")
-                else:
-                    compose_content.append(f"    {key}: {value}")
-
-        project_structure['docker-compose.yml'] = "\n".join(compose_content)
+            compose['volumes'] = docker_compose_volumes
+        compose['networks'] = docker_compose_networks
+        project_structure['docker-compose.yml'] = dump_compose(compose)
 
         return project_structure
