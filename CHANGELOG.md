@@ -8,6 +8,12 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+### Added
+- The interactive menu (template and Docker combo creators) now offers to create a GitHub repository after the project is created, like guided mode.
+
+### Fixed
+- The interactive menu no longer reports success, nor offers GitHub, when project creation failed.
+
 ## [0.2.5] - 2026-12-28
 
 ### Added
