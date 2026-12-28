@@ -19,7 +19,7 @@ class LaravelService(DockerService):
             },
             'container_name': '${PROJECT_NAME:-fullstack}-backend',
             'ports': ['9000'],
-            'volumes': ['./backend:/var/www/html'],
+            'volumes': ['./backend:/var/www/html', '/var/www/html/vendor'],
             'networks': ['app-network']
         }
 
