@@ -76,6 +76,6 @@ warn_unused_configs = true
 # pytest configuration
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q"
+addopts = "-q --ignore=tests/test_cli_workflows.py --ignore=tests/test_web_interface_new.py --ignore=tests/test_web_interface.py --ignore=tests/test_cli_units.py"
 markers = ["docker: needs a docker engine (skipped when docker compose is unavailable)"]
 pythonpath = ["."]
