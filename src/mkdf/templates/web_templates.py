@@ -270,8 +270,8 @@ def get_laravel_template():
     return {
         'public/index.php': '''<?php
 
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Route;
+use Illuminate\\Http\\Request;
+use Illuminate\\Support\\Facades\\Route;
 
 /*
 |--------------------------------------------------------------------------
@@ -290,9 +290,9 @@ Route::get('/', function () {
 ''',
         'app/Http/Controllers/ExampleController.php': '''<?php
 
-namespace App\Http\Controllers;
+namespace App\\Http\\Controllers;
 
-use Illuminate\Http\Request;
+use Illuminate\\Http\\Request;
 
 class ExampleController extends Controller
 {
@@ -304,7 +304,7 @@ class ExampleController extends Controller
 ''',
         'routes/web.php': '''<?php
 
-use Illuminate\Support\Facades\Route;
+use Illuminate\\Support\\Facades\\Route;
 
 Route::get('/', function () {
     return view('welcome');
@@ -312,8 +312,8 @@ Route::get('/', function () {
 ''',
         'routes/api.php': '''<?php
 
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Route;
+use Illuminate\\Http\\Request;
+use Illuminate\\Support\\Facades\\Route;
 
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
@@ -462,9 +462,9 @@ VITE_APP_NAME="${APP_NAME}"
 def get_slim_template():
     return {
         'public/index.php': '''<?php
-use Psr\Http\Message\ResponseInterface as Response;
-use Psr\Http\Message\ServerRequestInterface as Request;
-use Slim\Factory\AppFactory;
+use Psr\\Http\\Message\\ResponseInterface as Response;
+use Psr\\Http\\Message\\ServerRequestInterface as Request;
+use Slim\\Factory\\AppFactory;
 
 require __DIR__ . '/../vendor/autoload.php';
 
@@ -502,9 +502,9 @@ $app->run();
     }
 }''',
         'src/routes.php': '''<?php
-use Slim\App;
-use Psr\Http\Message\ResponseInterface as Response;
-use Psr\Http\Message\ServerRequestInterface as Request;
+use Slim\\App;
+use Psr\\Http\\Message\\ResponseInterface as Response;
+use Psr\\Http\\Message\\ServerRequestInterface as Request;
 
 return function (App $app) {
     $app->get('/hello/{name}', function (Request $request, Response $response, array $args) {

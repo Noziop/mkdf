@@ -8,6 +8,9 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+### Fixed
+- `SyntaxWarning: invalid escape sequence` in the PHP templates (Laravel and Slim namespaces such as `\Http`): the backslashes are now escaped. They would have become syntax errors in a future Python. The generated files are unchanged.
+
 ## [0.2.3] - 2026-12-28
 
 ### Changed
