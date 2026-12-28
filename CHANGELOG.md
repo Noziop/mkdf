@@ -8,6 +8,8 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+## [0.2.5] - 2026-12-28
+
 ### Added
 - `mkdf create ... --github [--public]`: create a GitHub repository for the new project (needs `git` and `gh`). Private by default; MKDF adds a `.gitignore` and `.env.example` (`.env` is ignored), commits `chore: initial commit from mkdf` and pushes with `gh repo create`. Guided mode offers it when `gh` is installed.
 
@@ -87,7 +89,8 @@ See [docs/changelog-legacy/CHANGELOG_0.1.1.txt](docs/changelog-legacy/CHANGELOG_
 ## C version (legacy)
 Frozen at tag `v1.0.0-c`.
 
-[Unreleased]: https://github.com/Noziop/mkdf/compare/v0.2.4...HEAD
+[Unreleased]: https://github.com/Noziop/mkdf/compare/v0.2.5...HEAD
+[0.2.5]: https://github.com/Noziop/mkdf/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/Noziop/mkdf/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/Noziop/mkdf/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/Noziop/mkdf/compare/v0.2.1...v0.2.2
