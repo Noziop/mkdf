@@ -6,22 +6,12 @@ from ..docker.naming import slugify_project_name
 from ..docker.healthchecks import get_healthcheck
 import yaml
 from ..docker.base.db_utils import detect_database_service, detect_all_database_services
-from ...utils import find_free_port, find_free_subnet
+from ...utils import find_free_port, find_free_subnet, is_port_free
 from ...config.config_manager import ConfigManager
 import ipaddress
 import socket
 
 config_manager = ConfigManager()
-
-def self_free(port: int) -> bool:
-    """True if the TCP port can be bound on the host right now."""
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
-        try:
-            sock.bind(('127.0.0.1', port))
-            return True
-        except OSError:
-            return False
-
 
 class PortConfig(dict):
     pass
@@ -44,6 +34,9 @@ class DockerfileFactory:
         return service.get_dockerfile_content()
 
 ProjectStructure = Dict[str, Any]
+
+# services/frontends/* use this placeholder; the real URL is only known once ports are allocated
+API_URL_PLACEHOLDER = '__MKDF_API_URL__'
 
 class DockerComposeFactory:
     @staticmethod
@@ -158,7 +151,7 @@ class DockerComposeFactory:
                     preferred = int(host or internal)
                     if preferred < 1024:  # privileged: 80 -> 8080
                         preferred += 8000
-                    if preferred in used_host_ports or not self_free(preferred):
+                    if preferred in used_host_ports or not is_port_free(preferred):
                         preferred = find_free_port(preferred)
                         while preferred in used_host_ports:
                             preferred = find_free_port(preferred + 1)
@@ -222,6 +215,52 @@ class DockerComposeFactory:
                         if part not in current_dict or not isinstance(current_dict[part], dict):
                             current_dict[part] = {}
                         current_dict = current_dict[part]
+
+        # --- Wire frontend <-> backend ---------------------------------------------------
+        # A browser cannot resolve Docker service names, so the frontend must use a URL that is
+        # reachable from the host: the Traefik hostname when present, else the published port.
+        def _host_port(service_name: str) -> Optional[str]:
+            ports = docker_compose_services.get(service_name, {}).get('ports') or []
+            return str(ports[0]).split(':')[0] if ports else None
+
+        def _role(component: str) -> Optional[str]:
+            info = get_service_port(component)
+            return info.role if info else None
+
+        backend = next((c for c in components if _role(c) == 'backend'), None)
+        frontends = [c for c in components if _role(c) == 'frontend']
+        traefik_web = _host_port('traefik') if 'traefik' in docker_compose_services else None
+        routed = bool(backend and any(str(l).startswith('traefik.enable') for l in
+                                      docker_compose_services[backend].get('labels', [])))
+        if backend and routed and traefik_web:
+            api_base = f"http://{project_name}.localhost:{traefik_web}"
+        elif backend and _host_port(backend):
+            api_base = f"http://localhost:{_host_port(backend)}"
+        else:
+            api_base = "http://localhost"
+        api_url = f"{api_base}/api"
+
+        def _bake(node):
+            if isinstance(node, dict):
+                return {k: _bake(v) for k, v in node.items()}
+            if isinstance(node, list):
+                return [_bake(v) for v in node]
+            if isinstance(node, str):
+                return node.replace(API_URL_PLACEHOLDER, api_url)
+            return node
+
+        project_structure = _bake(project_structure)
+        for cfg in docker_compose_services.values():
+            if 'environment' in cfg:
+                cfg['environment'] = _bake(cfg['environment'])
+
+        if backend and frontends:
+            origins = [f"http://localhost:{_host_port(f)}" for f in frontends if _host_port(f)]
+            if routed and traefik_web:
+                origins.append(f"http://{project_name}.localhost:{traefik_web}")
+            if origins:
+                docker_compose_services[backend].setdefault('environment', []).append(
+                    "CORS_ORIGINS=" + ",".join(origins))
 
         # Wait for healthy dependencies instead of merely started ones
         for cfg in docker_compose_services.values():
