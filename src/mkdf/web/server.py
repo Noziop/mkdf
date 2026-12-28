@@ -1,5 +1,7 @@
 
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import SQLModel, Field, Session, create_engine
@@ -32,17 +34,20 @@ class ProjectHistory(SQLModel, table=True):
     path: str
 
 # --- FastAPI App ---
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # startup: make sure the SQLite tables exist (nothing to clean up on shutdown)
+    create_db_and_tables()
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
 
 
 # --- Dependency ---
 def get_db():
     with Session(engine) as session:
         yield session
-
-@app.on_event("startup")
-def on_startup():
-    create_db_and_tables()
 
 # --- API Endpoints ---
 @app.get("/api/themes")

@@ -72,3 +72,12 @@ def test_static_index_is_served(client):
 def test_create_docker_unknown_component_reports_error(client, tmp_path):
     data = client.post("/create_docker", json={"project_name": "bad", "components": ["no-such-service"]}).json()
     assert data["success"] is False
+
+
+def test_startup_creates_the_database_and_theme_is_persisted(server):
+    """The lifespan handler creates the tables; setting a theme then works end to end."""
+    with TestClient(server.app) as c:  # `with` runs the lifespan startup
+        assert server.DB_PATH.exists()
+        assert c.post("/api/config/theme", params={"theme": "cyberpunk"}).json() == {"message": "Theme set to cyberpunk"}
+        with server.Session(server.engine) as db:
+            assert db.query(server.WebConfig).first().theme == "cyberpunk"
