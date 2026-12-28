@@ -41,7 +41,7 @@ You do not have to configure anything:
    - with Traefik: `http://<project>.localhost:<traefik port>/api`
    - without Traefik: `http://localhost:<backend host port>/api`
 2. **Health endpoint.** Every HTTP backend (`fastapi`, `flask`, `django`, `express`, `gofiber`, `symfony`) answers `GET /api/health` with `{"status": "ok"}`. Each frontend calls it on load and shows "API status: ...".
-3. **CORS.** The backend reads `CORS_ORIGINS` (comma-separated list injected by MKDF with the real frontend origin) so the browser accepts the answer. Symfony and Laravel do not handle CORS yet.
+3. **CORS.** The backend reads `CORS_ORIGINS` (comma-separated list injected by MKDF with the real frontend origin) so the browser accepts the answer. Laravel does not handle CORS yet.
 4. **Traefik routing.** With `traefik`, `http://<project>.localhost:<port>/` goes to the frontend and `/api` goes to the backend. `*.localhost` resolves to 127.0.0.1 in modern browsers and with `curl`.
 
 ## Databases and startup order
@@ -88,6 +88,5 @@ Do not deploy a generated stack as is.
 ## Known limits
 
 - `laravel` is a skeleton: `composer.json` and `.env` only, php-fpm without a web server in front, no health endpoint and no CORS.
-- `symfony` has `/api/health` but no CORS yet.
 - Some frontends still run on Node 18, which is end-of-life.
 - Verified with real `docker compose up` and HTTP requests; not yet verified in a real browser, nor with database queries from the generated apps.

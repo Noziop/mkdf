@@ -8,6 +8,9 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+### Added
+- Symfony backend: CORS support (`CORS_ORIGINS`, preflight requests included) through a small event subscriber, so a generated frontend can call `/api/health`.
+
 ### Changed
 - Web server: FastAPI `on_event("startup")` replaced by a lifespan handler, and the deprecated SQLModel `session.query()` by `session.exec(select(...))`. No behaviour change.
 
