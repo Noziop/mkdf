@@ -11,6 +11,12 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 ### Added
 - `publish` GitHub Actions workflow: tests, builds and publishes to PyPI on `vX.Y.Z` tags using trusted publishing (no token stored).
 
+### Fixed
+- Web API: `/create_template` and `/create_docker` reported success even when project creation failed (unknown template or component).
+
+### Changed
+- Obsolete tests (targeting removed modules or a Flask server) replaced by `tests/test_cli.py` and `tests/test_web_api.py`.
+
 ## [0.2.1] - 2026-12-28
 
 ### Added
