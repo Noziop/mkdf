@@ -8,6 +8,9 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+### Added
+- `mkdf create ... --github [--public]`: create a GitHub repository for the new project (needs `git` and `gh`). Private by default; MKDF adds a `.gitignore` and `.env.example` (`.env` is ignored), commits `chore: initial commit from mkdf` and pushes with `gh repo create`. Guided mode offers it when `gh` is installed.
+
 ## [0.2.4] - 2026-12-28
 
 ### Added
