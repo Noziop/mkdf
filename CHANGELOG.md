@@ -8,6 +8,8 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-12-28
+
 ### Added
 - Symfony backend: CORS support (`CORS_ORIGINS`, preflight requests included) through a small event subscriber, so a generated frontend can call `/api/health`.
 
@@ -82,7 +84,8 @@ See [docs/changelog-legacy/CHANGELOG_0.1.1.txt](docs/changelog-legacy/CHANGELOG_
 ## C version (legacy)
 Frozen at tag `v1.0.0-c`.
 
-[Unreleased]: https://github.com/Noziop/mkdf/compare/v0.2.3...HEAD
+[Unreleased]: https://github.com/Noziop/mkdf/compare/v0.2.4...HEAD
+[0.2.4]: https://github.com/Noziop/mkdf/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/Noziop/mkdf/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/Noziop/mkdf/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/Noziop/mkdf/compare/v0.2.0...v0.2.1
