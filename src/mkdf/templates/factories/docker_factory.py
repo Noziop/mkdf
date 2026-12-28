@@ -48,6 +48,9 @@ class DockerComposeFactory:
         """Generate Docker template with configurable ports and subnet."""
         if components is None:
             components = []
+        # celery needs its broker: add redis instead of generating an invalid compose file
+        if 'celery' in components and 'redis' not in components:
+            components = list(components) + ['redis']
         if project_name is None:
             project_name = "fullstack-app"
         # Directory names may contain spaces/uppercase; Compose identifiers may not.
