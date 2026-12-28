@@ -113,7 +113,6 @@ Details, ports and wiring rules: [Docker stacks](https://github.com/Noziop/mkdf/
 - **Tested on every commit** (CI): a matrix of 66 stack combinations goes through `docker compose config`, plus unit and end-to-end tests of the CLI and the web API.
 - **Known limits**:
   - `laravel` is only a skeleton (no `artisan`, no web server in front of php-fpm, no health/CORS).
-  - Symfony exposes `/api/health` but no CORS.
   - The generated apps are development setups: placeholder secrets, database ports published on the host. Do not deploy them as is.
   - The web UI is experimental: see [Web UI](https://github.com/Noziop/mkdf/blob/main/docs/en/web-ui.md).
   - Not verified yet: the frontend `fetch` in a real browser, and database queries from the generated apps.

@@ -113,7 +113,6 @@ Détails, ports et règles de câblage : [Stacks Docker](docs/fr/docker-stacks.m
 - **Testé à chaque commit** (CI) : une matrice de 66 combinaisons de stacks passe `docker compose config`, plus des tests unitaires et de bout en bout du CLI et de l'API web.
 - **Limites connues** :
   - `laravel` n'est qu'un squelette (pas d'`artisan`, pas de serveur web devant php-fpm, ni health ni CORS).
-  - Symfony expose `/api/health` mais pas de CORS.
   - Les applications générées sont des environnements de développement : secrets factices, ports de base de données publiés sur l'hôte. Ne les déployez pas telles quelles.
   - L'interface web est expérimentale : voir [Interface web](docs/fr/web-ui.md).
   - Pas encore vérifié : le `fetch` du frontend dans un vrai navigateur, ni les requêtes à la base depuis les applications générées.
