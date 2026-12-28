@@ -8,6 +8,9 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+### Changed
+- Web server: FastAPI `on_event("startup")` replaced by a lifespan handler, and the deprecated SQLModel `session.query()` by `session.exec(select(...))`. No behaviour change.
+
 ### Fixed
 - `SyntaxWarning: invalid escape sequence` in the PHP templates (Laravel and Slim namespaces such as `\Http`): the backslashes are now escaped. They would have become syntax errors in a future Python. The generated files are unchanged.
 
