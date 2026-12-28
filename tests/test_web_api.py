@@ -80,4 +80,4 @@ def test_startup_creates_the_database_and_theme_is_persisted(server):
         assert server.DB_PATH.exists()
         assert c.post("/api/config/theme", params={"theme": "cyberpunk"}).json() == {"message": "Theme set to cyberpunk"}
         with server.Session(server.engine) as db:
-            assert db.query(server.WebConfig).first().theme == "cyberpunk"
+            assert db.exec(server.select(server.WebConfig)).first().theme == "cyberpunk"

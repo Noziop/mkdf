@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.staticfiles import StaticFiles
-from sqlmodel import SQLModel, Field, Session, create_engine
+from sqlmodel import SQLModel, Field, Session, create_engine, select
 from pathlib import Path
 import os
 from typing import Optional, List
@@ -60,7 +60,7 @@ async def get_themes():
 
 @app.post("/api/config/theme")
 async def set_theme(theme: str, db: Session = Depends(get_db)):
-    config = db.query(WebConfig).first()
+    config = db.exec(select(WebConfig)).first()
     if not config:
         config = WebConfig(theme=theme)
         db.add(config)
