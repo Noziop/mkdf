@@ -6,6 +6,11 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 
 Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
+## [Unreleased]
+
+### Added
+- `publish` GitHub Actions workflow: tests, builds and publishes to PyPI on `vX.Y.Z` tags using trusted publishing (no token stored).
+
 ## [0.2.1] - 2026-12-28
 
 ### Added
