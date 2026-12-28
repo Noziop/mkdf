@@ -69,6 +69,8 @@ Une fois le projet généré, MKDF :
 
 Le dépôt est créé sous votre propre compte GitHub, au nom du projet (les caractères refusés par GitHub deviennent `-`). En mode guidé (`mkdf create`) et dans le menu interactif (créateurs de template et de combo Docker), MKDF pose la question une fois le projet créé, uniquement si `gh` est installé et que la création a réussi.
 
+Si `gh` n'est pas installé, MKDF ne l'installe jamais : il affiche seulement la commande d'installation adaptée à votre système (`brew`, `apt`, `dnf`, `pacman`, `winget`...) ou le lien https://cli.github.com/. Si `gh` est installé mais que vous n'êtes pas connecté, le mode guidé et le menu interactif proposent de lancer `gh auth login` pour vous, une fois que vous avez répondu oui à la création d'un dépôt (avec `--github`, l'erreur vous indique de le faire vous-même). MKDF ne lit ni ne stocke jamais vos identifiants.
+
 Si une étape échoue (pas connecté, nom déjà pris, pas d'identité git...), le projet généré est conservé, l'erreur est affichée et `mkdf` se termine avec le code 1. Un dossier qui est déjà un dépôt git n'est jamais modifié.
 
 ## Expansion d'accolades

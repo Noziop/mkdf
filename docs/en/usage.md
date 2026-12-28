@@ -69,6 +69,8 @@ After the project is generated, MKDF:
 
 The repository is created under your own GitHub account, named after the project (characters GitHub does not accept become `-`). In guided mode (`mkdf create`) and in the interactive menu (template and Docker combo creators), MKDF asks the question after the project is created, only when `gh` is installed and the creation succeeded.
 
+If `gh` is not installed, MKDF never installs it: it only prints the install command for your system (`brew`, `apt`, `dnf`, `pacman`, `winget`...) or a link to https://cli.github.com/. If `gh` is installed but you are not logged in, the guided mode and the interactive menu offer to run `gh auth login` for you once you answer yes to creating a repository (with `--github`, the error tells you to run it yourself). MKDF never reads or stores your credentials.
+
 If a step fails (not logged in, name already taken, no git identity...), the generated project is kept, the error is printed and `mkdf` exits with code 1. A directory that is already a git repository is never touched.
 
 ## Brace expansion

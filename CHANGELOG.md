@@ -8,6 +8,10 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+### Added
+- Guided mode and interactive menu: when `gh` is missing, MKDF prints the install command for your system (it never installs anything); when `gh` is installed but not logged in, it offers to run `gh auth login` after you choose to create a repository.
+- The `--github` error for a missing `gh` now includes the install command.
+
 ## [0.2.6] - 2026-12-28
 
 ### Added
