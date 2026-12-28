@@ -1,113 +1,134 @@
-
-import typer
-import uvicorn
-from pathlib import Path
 import os
 import signal
-import psutil
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import Optional, Tuple
 
-from mkdf.web.server import app
+import psutil
+import typer
+
+from mkdf.utils import find_free_port
 
 web = typer.Typer()
 
 PID_FILE = Path.home() / ".config" / "mkdf" / "web.pid"
+APP = "mkdf.web.server:app"
 
-def is_server_running():
-    if not PID_FILE.exists():
-        return False
+
+def _read_state() -> Optional[Tuple[int, Optional[int]]]:
+    """Return (pid, port) from the PID file, or None if it is missing or unreadable."""
     try:
-        pid = int(PID_FILE.read_text())
-        return psutil.pid_exists(pid)
-    except (ValueError, psutil.NoSuchProcess):
-        return False
+        parts = PID_FILE.read_text().split()
+        pid = int(parts[0])
+        port = int(parts[1]) if len(parts) > 1 else None
+        return pid, port
+    except (FileNotFoundError, ValueError, IndexError):
+        return None
 
-from mkdf.utils import find_free_port
+
+def _write_state(pid: int, port: int) -> None:
+    PID_FILE.parent.mkdir(parents=True, exist_ok=True)
+    PID_FILE.write_text(f"{pid} {port}\n")
+
+
+def is_server_running() -> bool:
+    state = _read_state()
+    return state is not None and psutil.pid_exists(state[0])
+
+
+def _default_port() -> int:
+    from mkdf.config.config_manager import ConfigManager
+
+    return int(ConfigManager().get("web_port_start", 9500))
+
+
+def _wait_for_port(port: int, timeout: float = 15.0) -> bool:
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.settimeout(0.5)
+            if s.connect_ex(("127.0.0.1", port)) == 0:
+                return True
+        time.sleep(0.3)
+    return False
+
 
 @web.command("start")
 def start_web_server(
-    back_port: int = typer.Option(None, "--back-port", help="Backend port"),
-    front_port: int = typer.Option(None, "--front-port", help="Frontend port"),  
-    detach: bool = typer.Option(True, "--detach/--no-detach")
+    port: int = typer.Option(None, "--port", "-p", help="Port to listen on (first free port from there; default from config, 9500)"),
+    detach: bool = typer.Option(True, "--detach/--no-detach", help="Run in the background (default) or in this terminal"),
 ):
-    from mkdf.web.backend.core.config import Settings
-    settings = Settings()
-    
-    # Gestion intelligente des ports
-    if back_port:
-        # Port spécifié par user → Scan à partir de ce port si occupé
-        backend_port = find_free_port(back_port)
-        if backend_port != back_port:
-            print(f"⚠️  Port {back_port} occupé, utilise {backend_port} à la place")
-    else:
-        # Port depuis config.json
-        backend_port = find_free_port(settings.web_port_start)
-    
-    if front_port:
-        # Port spécifié par user → Scan à partir de ce port si occupé  
-        frontend_port = find_free_port(front_port)
-        if frontend_port != front_port:
-            print(f"⚠️  Port {front_port} occupé, utilise {frontend_port} à la place")
-    else:
-        # Port standard frontend
-        frontend_port = find_free_port(3000)
-    
-    print(f"🚀 MKDF Web starting...")
-    print(f"📡 Backend:  http://localhost:{backend_port}")
-    print(f"🎨 Frontend: http://localhost:{frontend_port}")
+    """Start the MKDF web interface (pages and API)."""
+    if is_server_running():
+        pid, running_port = _read_state()
+        print(f"Server already running with PID {pid}" + (f" on http://localhost:{running_port}" if running_port else "") + ".")
+        raise typer.Exit()
 
-    start_dual_servers(backend_port, frontend_port)
+    wanted = port or _default_port()
+    chosen = find_free_port(wanted)
+    if chosen != wanted:
+        print(f"⚠️  Port {wanted} is busy, using {chosen} instead")
 
-def start_dual_servers(backend_port, frontend_port):
-    import subprocess
-    import threading
-    
-    # Backend FastAPI
-    def run_backend():
-        from mkdf.web.backend.main import app
-        uvicorn.run(app, host="127.0.0.1", port=backend_port)
-    
-    # Frontend Vite dev server  
-    def run_frontend():
-        frontend_dir = Path(__file__).parent.parent.parent / "web" / "frontend"
-        subprocess.run([
-            "npm", "run", "dev", "--", "--port", str(frontend_port)
-        ], cwd=frontend_dir)
-    
-    # Lance les deux en parallèle
-    backend_thread = threading.Thread(target=run_backend)
-    frontend_thread = threading.Thread(target=run_frontend)
-    
-    backend_thread.start()
-    frontend_thread.start()
-    
-    # Attendre les deux
-    backend_thread.join()
-    frontend_thread.join()
+    print(f"🚀 MKDF Web: http://localhost:{chosen}")
+
+    if not detach:
+        import uvicorn
+
+        _write_state(os.getpid(), chosen)
+        try:
+            uvicorn.run(APP, host="127.0.0.1", port=chosen)
+        finally:
+            PID_FILE.unlink(missing_ok=True)
+        return
+
+    log_file = PID_FILE.parent / "web.log"
+    PID_FILE.parent.mkdir(parents=True, exist_ok=True)
+    with open(log_file, "ab") as log:
+        proc = subprocess.Popen(
+            [sys.executable, "-m", "uvicorn", APP, "--host", "127.0.0.1", "--port", str(chosen)],
+            stdout=log,
+            stderr=log,
+            stdin=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+    _write_state(proc.pid, chosen)
+
+    if _wait_for_port(chosen):
+        print(f"Server started in the background (PID {proc.pid}). Stop it with: mkdf web stop")
+    else:
+        PID_FILE.unlink(missing_ok=True)
+        print(f"Server did not start in time, see {log_file}")
+        raise typer.Exit(code=1)
+
 
 @web.command("stop")
 def stop_web_server():
     """Stops the MKDF web server."""
-    if not is_server_running():
+    state = _read_state()
+    if state is None or not psutil.pid_exists(state[0]):
+        PID_FILE.unlink(missing_ok=True)
         print("Server is not running.")
         return
 
+    pid = state[0]
     try:
-        pid = int(PID_FILE.read_text())
         os.kill(pid, signal.SIGTERM)
-        PID_FILE.unlink()
         print(f"Server with PID {pid} stopped.")
-    except (ValueError, FileNotFoundError, ProcessLookupError) as e:
+    except ProcessLookupError as e:
         print(f"Error stopping server: {e}")
-        if PID_FILE.exists():
-            PID_FILE.unlink()
+    PID_FILE.unlink(missing_ok=True)
+
 
 @web.command("status")
 def server_status():
     """Checks the status of the MKDF web server."""
     if is_server_running():
-        pid = int(PID_FILE.read_text())
-        print(f"Server is running with PID {pid}.")
+        pid, port = _read_state()
+        where = f" on http://localhost:{port}" if port else ""
+        print(f"Server is running with PID {pid}{where}.")
     else:
+        PID_FILE.unlink(missing_ok=True)
         print("Server is not running.")
-
-

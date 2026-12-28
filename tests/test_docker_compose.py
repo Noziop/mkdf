@@ -213,3 +213,14 @@ def test_nginx_proxies_to_the_real_services():
     result, _ = build(['flask', 'angular', 'nginx'])
     conf = result['nginx']['nginx.conf']
     assert 'proxy_pass http://flask:5000' in conf and 'proxy_pass http://angular:4200' in conf
+
+
+def test_celery_pulls_in_redis_so_the_compose_is_valid():
+    compose = yaml.safe_load(DockerComposeFactory.create(["fastapi", "celery"], "demo", dict(BASE_PORTS))["docker-compose.yml"])
+    assert "redis" in compose["services"]
+    assert "redis" in compose["services"]["celery"]["depends_on"]
+
+
+def test_celery_with_explicit_redis_is_not_duplicated():
+    compose = yaml.safe_load(DockerComposeFactory.create(["fastapi", "redis", "celery"], "demo", dict(BASE_PORTS))["docker-compose.yml"])
+    assert list(compose["services"]).count("redis") == 1

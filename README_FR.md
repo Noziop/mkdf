@@ -99,7 +99,7 @@ mkdf create notes simple          # static, low_level
 | Backends | `fastapi`, `flask`, `django`, `express`, `gofiber`, `symfony`, `laravel` (squelette) |
 | Frontends | `react`, `vue`, `nextjs`, `nuxtjs`, `angular`, `svelte` |
 | Bases de données | `postgresql`, `mysql`, `mariadb`, `mongodb` |
-| Cache / file | `redis`, `rabbitmq`, `celery` (nécessite `redis` dans la même stack) |
+| Cache / file | `redis`, `rabbitmq`, `celery` (ajoute `redis` automatiquement) |
 | Proxy | `traefik`, `nginx` |
 | Monitoring | `prometheus`, `grafana`, `loki`, `promtail` |
 

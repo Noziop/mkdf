@@ -24,3 +24,13 @@ def test_multiple_brace_groups():
         "b-x-1", "b-x-2", "b-y-1", "b-y-2"
     ]
     assert sorted(brace_expand("{a,b}-{x,y}-{1,2}")) == sorted(expected)
+
+def test_no_separator_is_invented_after_a_path_prefix():
+    # regression: 'a/f_{1,2}.py' used to give 'a/f_/1.py'
+    assert brace_expand("a/f_{1,2}.py") == ["a/f_1.py", "a/f_2.py"]
+    assert brace_expand("q/{a,b}/f_{1,2}.py") == ["q/a/f_1.py", "q/a/f_2.py", "q/b/f_1.py", "q/b/f_2.py"]
+
+
+def test_matches_bash_for_adjacent_text():
+    assert brace_expand("proj{a,b}") == ["proja", "projb"]
+    assert brace_expand("dir/pre{x,y}.txt") == ["dir/prex.txt", "dir/prey.txt"]

@@ -45,5 +45,6 @@ poetry run mkdf --version
 |---|---|
 | `~/.config/mkdf/config.json` | Your settings (optional, see [Usage](usage.md#configuration)) |
 | `~/.config/mkdf/web.db` | SQLite database of the web UI (created when the web server runs) |
+| `~/.config/mkdf/web.pid`, `web.log` | PID/port and log of the background web server (`mkdf web start`) |
 
 Nothing else is written outside the project directories you ask for.

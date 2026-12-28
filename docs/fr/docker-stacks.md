@@ -20,7 +20,7 @@ MKDF génère un dossier de projet avec un `docker-compose.yml`, un `.env`, le c
 | Frontend | `angular` | 4200 |
 | Frontend | `svelte` | 5173 |
 | Base de données | `postgresql` (5432), `mysql` (3306), `mariadb` (3306), `mongodb` (27017) | |
-| Cache / file | `redis` (6379), `rabbitmq`, `celery` (nécessite `redis` dans la même stack) | |
+| Cache / file | `redis` (6379), `rabbitmq`, `celery` (ajoute `redis` automatiquement) | |
 | Proxy | `traefik`, `nginx` | |
 | Monitoring | `prometheus` (9090), `grafana` (3000), `loki`, `promtail` | |
 
@@ -91,4 +91,3 @@ Ne déployez pas une stack générée telle quelle.
 - `symfony` a `/api/health` mais pas encore de CORS.
 - Certains frontends tournent encore sur Node 18, en fin de vie.
 - Vérifié avec de vrais `docker compose up` et des requêtes HTTP ; pas encore vérifié dans un vrai navigateur, ni avec des requêtes à la base depuis les applications générées.
-- `celery` n'ajoute pas `redis` automatiquement : listez les deux.
