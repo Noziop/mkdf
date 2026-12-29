@@ -8,6 +8,8 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+## [0.2.8] - 2026-12-29
+
 ### Added
 - `mkdf create ... --org NAME`: create the GitHub repository in an organisation (implies `--github`). The name is validated before anything is created. Guided mode and the interactive menu ask for the organisation (empty = your account).
 
