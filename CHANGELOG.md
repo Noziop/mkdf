@@ -8,6 +8,8 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-29
+
 ### Added
 - `--git`: initialise a local git repository (`.gitignore`, `.env.example`, initial commit) without GitHub or `gh`, as an undo point while coding. Guided mode and the interactive menu offer it when no GitHub repository is created or `gh` is missing. `--github` still includes it.
 
@@ -185,7 +187,8 @@ See [docs/changelog-legacy/CHANGELOG_0.1.1.txt](docs/changelog-legacy/CHANGELOG_
 ## C version (legacy)
 Frozen at tag `v1.0.0-c`.
 
-[Unreleased]: https://github.com/Noziop/mkdf/compare/v0.4.4...HEAD
+[Unreleased]: https://github.com/Noziop/mkdf/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/Noziop/mkdf/compare/v0.4.4...v0.5.0
 [0.4.4]: https://github.com/Noziop/mkdf/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/Noziop/mkdf/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/Noziop/mkdf/compare/v0.4.1...v0.4.2
