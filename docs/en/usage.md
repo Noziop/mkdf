@@ -50,6 +50,7 @@ The word `docker` after the project name switches to stack mode; the following w
 | `--subnet CIDR` | Docker network subnet (a free one is chosen if omitted) |
 | `--github` | Also create a GitHub repository for the project, see [below](#publish-to-github) |
 | `--public` | With `--github`: public repository (private by default) |
+| `--org NAME` | Create the repository in the GitHub organisation `NAME` instead of your account (implies `--github`) |
 
 A port you give is used if it is free; otherwise MKDF takes the next free one. If the project directory already exists and you did not pass `--force`, MKDF asks for confirmation twice before deleting it.
 
@@ -58,6 +59,7 @@ A port you give is used if it is free; otherwise MKDF takes the next free one. I
 ```bash
 mkdf create my-stack docker fastapi vue postgresql --github          # private repository
 mkdf create my-stack docker fastapi vue postgresql --github --public
+mkdf create my-stack docker fastapi vue postgresql --org my-company   # in an organisation (implies --github)
 ```
 
 After the project is generated, MKDF:
@@ -67,7 +69,7 @@ After the project is generated, MKDF:
 3. runs `git init -b main` and makes the commit `chore: initial commit from mkdf` (your git `user.name` / `user.email` must be set);
 4. runs `gh repo create <name> --private|--public --source . --remote origin --push`.
 
-The repository is created under your own GitHub account, named after the project (characters GitHub does not accept become `-`). In guided mode (`mkdf create`) and in the interactive menu (template and Docker combo creators), MKDF asks the question after the project is created, only when `gh` is installed and the creation succeeded.
+The repository is created under your own GitHub account, or under the organisation given with `--org` (you need the right to create repositories there; the name is checked before anything is created, and in guided mode and the menu MKDF asks for the organisation, empty meaning your account). It is named after the project (characters GitHub does not accept become `-`). In guided mode (`mkdf create`) and in the interactive menu (template and Docker combo creators), MKDF asks the question after the project is created, only when `gh` is installed and the creation succeeded.
 
 If `gh` is not installed, MKDF never installs it: it only prints the install command for your system (`brew`, `apt`, `dnf`, `pacman`, `winget`...) or a link to https://cli.github.com/. If `gh` is installed but you are not logged in, the guided mode and the interactive menu offer to run `gh auth login` for you once you answer yes to creating a repository (with `--github`, the error tells you to run it yourself). MKDF never reads or stores your credentials.
 

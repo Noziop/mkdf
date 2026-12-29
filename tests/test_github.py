@@ -74,6 +74,41 @@ def test_public_flag(fake_gh):
     assert "repo create open-one --public" in calls(fake_gh)[-1]
 
 
+def test_org_creates_the_repository_under_the_organisation(fake_gh):
+    result = runner.invoke(app, ["create", "team-app", "simple", "--org", "acme"])  # --org implies --github
+    assert result.exit_code == 0, result.output
+    assert "repo create acme/team-app --private" in calls(fake_gh)[-1]
+    assert "acme organisation" in result.output
+
+
+def test_org_with_public(fake_gh):
+    result = runner.invoke(app, ["create", "team-app", "simple", "--github", "--org", "acme", "--public"])
+    assert result.exit_code == 0, result.output
+    assert "repo create acme/team-app --public" in calls(fake_gh)[-1]
+
+
+@pytest.mark.parametrize("bad", ["acme/evil", "-acme", "acme-", "a--b", "x" * 40, "ac me"])
+def test_invalid_org_is_rejected_before_git_init(fake_gh, tmp_path, bad):
+    result = runner.invoke(app, ["create", "oops", "simple", "--org", bad])
+    assert result.exit_code == 1
+    assert "not a valid GitHub organisation" in " ".join(result.output.split())
+    assert not (tmp_path / "oops" / ".git").exists()
+    assert calls(fake_gh) == []
+
+
+def test_guided_offer_passes_the_organisation(monkeypatch):
+    from mkdf.cli.interfaces import guided_creation as g
+
+    seen = {}
+    monkeypatch.setattr(gh_mod, "gh_available", lambda: True)
+    monkeypatch.setattr(gh_mod, "gh_authenticated", lambda cwd=None: True)
+    monkeypatch.setattr(gh_mod, "publish_and_report", lambda path, name, public, owner=None: seen.update(owner=owner) or True)
+    monkeypatch.setattr(g.typer, "confirm", lambda *a, **k: True)
+    monkeypatch.setattr(g.typer, "prompt", lambda *a, **k: " acme ")
+    g.offer_github("shop", "/x/shop")
+    assert seen == {"owner": "acme"}
+
+
 def test_without_flag_nothing_happens(fake_gh, tmp_path):
     result = runner.invoke(app, ["create", "plain", "simple"])
     assert result.exit_code == 0
@@ -140,11 +175,12 @@ def test_guided_offer_asks_then_publishes(monkeypatch, answers, expected_public)
     seen = {}
     monkeypatch.setattr(gh_mod, "gh_available", lambda: True)
     monkeypatch.setattr(gh_mod, "gh_authenticated", lambda cwd=None: True)
-    monkeypatch.setattr(gh_mod, "publish_and_report", lambda path, name, public: seen.update(path=path, name=name, public=public) or True)
+    monkeypatch.setattr(gh_mod, "publish_and_report", lambda path, name, public, owner=None: seen.update(path=path, name=name, public=public, owner=owner) or True)
     it = iter(answers)
     monkeypatch.setattr(g.typer, "confirm", lambda *a, **k: next(it))
+    monkeypatch.setattr(g.typer, "prompt", lambda *a, **k: "")
     g.offer_github("shop", "/x/shop")
-    assert seen == {"path": "/x/shop", "name": "shop", "public": expected_public}
+    assert seen == {"path": "/x/shop", "name": "shop", "public": expected_public, "owner": None}
 
 
 def test_guided_offer_declined(monkeypatch):
@@ -169,7 +205,7 @@ def _logged_out(monkeypatch, login_ok):
         return login_ok
 
     monkeypatch.setattr(gh_mod, "gh_login", login)
-    monkeypatch.setattr(gh_mod, "publish_and_report", lambda path, name, public: state["published"].append((name, public)) or True)
+    monkeypatch.setattr(gh_mod, "publish_and_report", lambda path, name, public, owner=None: state["published"].append((name, public, owner)) or True)
     return g, state
 
 
@@ -177,8 +213,9 @@ def test_guided_offer_logs_in_then_publishes(monkeypatch):
     g, state = _logged_out(monkeypatch, True)
     answers = iter([True, True, False])  # create? login now? public?
     monkeypatch.setattr(g.typer, "confirm", lambda *a, **k: next(answers))
+    monkeypatch.setattr(g.typer, "prompt", lambda *a, **k: "")
     g.offer_github("shop", "/x/shop")
-    assert state["login_calls"] == 1 and state["published"] == [("shop", False)]
+    assert state["login_calls"] == 1 and state["published"] == [("shop", False, None)]
 
 
 def test_guided_offer_login_declined(monkeypatch):

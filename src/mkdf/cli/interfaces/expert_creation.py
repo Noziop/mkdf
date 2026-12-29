@@ -27,6 +27,7 @@ def expert_create_mode(
     project_path: str = ".",
     overwrite: bool = False,
     github: bool = False,
+    org: str = None,
     public: bool = False,
 ):
     # Si components est None :
@@ -73,7 +74,7 @@ def expert_create_mode(
         full_path = os.path.join(project_path, project_name)
         template_type = 'docker' if template_or_combo == 'docker' else template_or_combo
         print_success_confirmation(project_name, full_path, template_type)
-        if github:
+        if github or org:
             from ...github import publish_and_report
-            if not publish_and_report(full_path, project_name, public):
+            if not publish_and_report(full_path, project_name, public, org):
                 raise typer.Exit(code=1)

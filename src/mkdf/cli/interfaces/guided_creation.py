@@ -37,8 +37,9 @@ def offer_github(project_name: str, full_path: str):
         if not gh.gh_login():
             console.print("❌ Login did not complete; the repository was not created.", style="red")
             return
+    owner = typer.prompt("Organisation (leave empty for your own account)", default="", show_default=False).strip()
     public = typer.confirm("Make it public? (no = private)", default=False)
-    gh.publish_and_report(full_path, project_name, public)
+    gh.publish_and_report(full_path, project_name, public, owner or None)
 
 
 def guided_template_selection(project_name: str, project_path: str, overwrite: bool = False):
