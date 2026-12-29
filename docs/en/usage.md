@@ -104,7 +104,9 @@ Rules of thumb:
 - Nested groups and several groups per path are supported.
 - Expansion follows bash: text before and after a group is concatenated as is, no separator is ever added (`'a/f_{1,2}.py'` gives `a/f_1.py` and `a/f_2.py`).
 - **Nothing that already exists is touched.** An existing folder or file is reported (`[SKIP] ... already exists`) and left as it is, so a pattern can be run again safely and a typo never wipes anything. The same applies to a plain path (`mkdf notes.txt`) and in the interactive mode. Add `--force` (or `-f`) to really replace what exists: files are emptied and **existing folders are deleted with their content**, then recreated.
-- Exit code: `0` when everything was created or already there, `1` when a path could not be created (for example a system directory).
+- Exit code: `0` when everything was created or already there, `1` when something could not be created: a path, an unknown template or component, a refused replacement.
+
+`--force` never deletes the folder you are standing in or one of its parents, your home folder, or `/` (`mkdf create . app --force` is refused, symlinks are resolved first). Create the project in a new sub-folder instead.
 
 ## Configuration
 
