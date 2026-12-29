@@ -16,6 +16,13 @@ def workdir(tmp_path, monkeypatch):
     return tmp_path
 
 
+def test_help_examples_are_one_per_line_and_point_to_a_real_command():
+    result = runner.invoke(app, ["--help"], env={"COLUMNS": "100"})
+    lines = [l.strip() for l in result.output.splitlines()]
+    assert any(l.startswith("mkdf web") and "web interface" in l for l in lines)
+    assert any(l.startswith("mkdf create myapp fastapi") for l in lines)  # not glued to another example
+
+
 def test_help_lists_commands():
     result = runner.invoke(app, ["--help"])
     assert result.exit_code == 0
