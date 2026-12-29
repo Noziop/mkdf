@@ -27,6 +27,8 @@ mkdf create notes simple
 | Frontend SPA | `react`, `vue`, `nextjs`, `nuxtjs`, `angular`, `svelte` |
 | Statique / minimal | `simple` (un README), `static` (un `index.html`), `low_level` (C : `Makefile` + `src/main.c`) |
 
+Le modèle `laravel` seul (sans Docker) est un projet Laravel 12 minimal qui démarre : `cd my-api && composer install && php artisan serve`, puis ouvrez `http://localhost:8000/api/health`.
+
 ## Stacks Docker
 
 ```bash

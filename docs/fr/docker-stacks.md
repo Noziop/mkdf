@@ -40,9 +40,10 @@ Vous n'avez rien à configurer :
 1. **URL de l'API.** Le frontend reçoit l'URL qu'un *navigateur* peut atteindre (pas un nom interne de conteneur) :
    - avec Traefik : `http://<projet>.localhost:<port traefik>/api`
    - sans Traefik : `http://localhost:<port hôte du backend>/api`
-2. **Point de santé.** Chaque backend HTTP (`fastapi`, `flask`, `django`, `express`, `gofiber`, `symfony`) répond à `GET /api/health` par `{"status": "ok"}`. Chaque frontend l'appelle au chargement et affiche « API status: ... ».
+2. **Point de santé.** Chaque backend HTTP (`fastapi`, `flask`, `django`, `express`, `gofiber`, `symfony`, `laravel`) répond à `GET /api/health` par `{"status": "ok"}`. Chaque frontend l'appelle au chargement et affiche « API status: ... ».
 3. **CORS.** Le backend lit `CORS_ORIGINS` (liste séparée par des virgules, injectée par MKDF avec la vraie origine du frontend) pour que le navigateur accepte la réponse. Laravel le lit dans `config/cors.php`.
 4. **Routage Traefik.** Avec `traefik`, `http://<projet>.localhost:<port>/` va vers le frontend et `/api` vers le backend. `*.localhost` se résout en 127.0.0.1 dans les navigateurs récents et avec `curl`.
+5. **Rechargement à chaud (React).** Le serveur de développement React ouvre sa WebSocket de rechargement sur le port que le navigateur utilise réellement (`WDS_SOCKET_PORT` : le port publié, ou celui de Traefik quand il route), donc la page se recharge quand vous modifiez le code, même si le port de l'hôte n'est pas 3000.
 
 ## Bases de données et ordre de démarrage
 
@@ -75,6 +76,8 @@ docker compose down -v        # supprime aussi les volumes de bases de données
 
 Le premier démarrage peut être long : les frontends lancent `npm install` dans le conteneur (plusieurs minutes avec une connexion lente). Suivez-le avec `docker compose logs -f <service>`.
 
+Les services Node (tous les frontends et `express`) tournent sur `node:22-alpine`.
+
 ## Sécurité : environnements de développement
 
 Les stacks sont conçues pour le **développement local** :
@@ -88,4 +91,4 @@ Ne déployez pas une stack générée telle quelle.
 ## Limites connues
 
 - `laravel` est une application Laravel 12 minimale (`artisan`, routes, `/api/health`, CORS, `APP_KEY` aléatoire) servie par le serveur intégré de PHP : adaptée au développement, pas à la production. Elle gère PostgreSQL, MySQL et MariaDB (PDO) ainsi que MongoDB (`mongodb/laravel-mongodb`, avec l'extension PHP compilée à la construction, ce qui ajoute environ une minute). Le premier démarrage lance `composer install` pendant la construction de l'image (environ deux minutes).
-- Vérifié avec de vrais `docker compose up` et des requêtes HTTP ; pas encore vérifié dans un vrai navigateur, ni avec des requêtes à la base depuis les applications générées.
+- Vérifié avec de vrais `docker compose up` et des requêtes HTTP, et dans un vrai navigateur (Chromium sans interface) : chaque frontend avec FastAPI, Vue avec chacun des autres backends, et React avec Traefik affichent tous `API status: ok` sans requête échouée (donc le CORS fonctionne). Les requêtes à la base depuis l'application générée ne sont vérifiées que pour Laravel (PostgreSQL, MariaDB, MongoDB) ; pour les autres backends, elles ne le sont pas encore.
