@@ -3,12 +3,13 @@ from rich.panel import Panel
 from rich.progress import Progress, SpinnerColumn, TextColumn
 import socket
 import logging
+import os
 import subprocess
 import ipaddress
 import json
 
 console = Console()
-logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+logging.basicConfig(level=os.environ.get('MKDF_LOG_LEVEL', 'WARNING').upper(), format='%(asctime)s - %(levelname)s - %(message)s')
 
 
 def show_error(message: str, suggestion: str = None):

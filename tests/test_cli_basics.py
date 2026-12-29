@@ -21,3 +21,15 @@ def test_docker_next_steps_use_compose_v2(capsys):
     out = capsys.readouterr().out
     assert "docker compose up -d" in out
     assert "docker-compose up" not in out
+
+
+def test_creating_a_docker_stack_prints_no_info_logs(tmp_path):
+    """Port/subnet discovery is internal detail: no 'INFO - Found free port' noise."""
+    import subprocess, sys
+    r = subprocess.run(
+        [sys.executable, "-m", "mkdf.main", "create", "quiet", "docker", "fastapi", "vue", "postgresql"],
+        cwd=tmp_path, capture_output=True, text=True,
+    )
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "Found free port" not in r.stdout + r.stderr
+    assert (tmp_path / "quiet" / "docker-compose.yml").is_file()

@@ -1,10 +1,11 @@
 import json
 from pathlib import Path
 import logging
+import os
 from typing import Dict, Any, Optional, Union
 
 # Configure logging
-logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+logging.basicConfig(level=os.environ.get('MKDF_LOG_LEVEL', 'WARNING').upper(), format='%(asctime)s - %(levelname)s - %(message)s')
 
 CONFIG_DIR = Path.home() / '.config' / 'mkdf'
 CONFIG_FILE = CONFIG_DIR / 'config.json'

@@ -99,6 +99,8 @@ Un dossier ou un fichier qui existe déjà n'est jamais touché : il est signal�
 
 ## Configuration
 
+MKDF n'affiche que les avertissements et les erreurs. Pour voir le détail interne (ports libres trouvés, sous-réseau Docker), définissez `MKDF_LOG_LEVEL=INFO` (ou `DEBUG`) dans l'environnement.
+
 Fichier optionnel `~/.config/mkdf/config.json` ; il suffit d'y mettre les clés à changer. Valeurs par défaut :
 
 | Clé | Défaut | Sens |
