@@ -8,6 +8,8 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-29
+
 ### Fixed
 - `mkdf web` without a sub-command now starts the web interface (like `mkdf web start`; `--port` and `--no-detach` work too). It used to fail with "Missing command" although the help announced it.
 - React stacks: the dev server's hot-reload WebSocket now uses the port the browser really uses (`WDS_SOCKET_PORT`: the published port, or the Traefik one when routed). It used to try the container's own port 3000 and fail, so the page never reloaded on changes. Checked in a real browser, with and without Traefik: no console error.
