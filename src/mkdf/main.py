@@ -11,7 +11,8 @@ def is_brace_pattern(arg):
 
 def is_path(arg):
     # On considère tout ce qui ressemble à un chemin comme un path (pas une commande)
-    return "/" in arg or "." in arg
+    from .fs.path_analyzer import is_known_filename
+    return "/" in arg or "." in arg or is_known_filename(arg)
 
 def main():
     """Main entry point for the mkdf CLI application."""

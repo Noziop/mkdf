@@ -43,8 +43,27 @@ def check_replaceable(path) -> None:
         )
 
 
+FORBIDDEN_DIRS = ("/etc", "/bin", "/usr", "/var", "/root", "/sys", "/proc", "/dev", "/boot",
+                  "/lib", "/lib32", "/lib64", "/libx32", "/sbin", "/System")
+
+
 def is_path_safe(path: str) -> bool:
-    """Checks if a given path is safe to use, avoiding system directories."""
-    forbidden = ["/etc", "/bin", "/usr", "/var", "/root", "/sys", "/proc", "/dev", "/boot", "/lib", "/sbin"]
-    abs_path = os.path.abspath(path)
-    return not any(abs_path.startswith(f) for f in forbidden)
+    """Checks if a given path is safe to use, avoiding system directories.
+
+    Whole path components are compared (so '/library' or '/etcetera' are fine while '/etc/x' is not),
+    after resolving symlinks and '..' (a link to /etc is as forbidden as /etc). The filesystem root
+    itself is never a valid target.
+    """
+    real = Path(os.path.realpath(os.path.expanduser(str(path))))
+    if real == Path(real.anchor):
+        return False
+    for forbidden in FORBIDDEN_DIRS:
+        f = Path(forbidden)
+        if real == f or f in real.parents:
+            return False
+    windir = os.environ.get("SystemRoot") if os.name == "nt" else None
+    if windir:
+        w = Path(windir)
+        if real == w or w in real.parents:
+            return False
+    return True
