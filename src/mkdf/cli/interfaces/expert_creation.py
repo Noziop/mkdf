@@ -5,6 +5,8 @@ from rich.console import Console
 
 from ...core import create_from_template
 from ..ui.panels import print_success_confirmation
+from ...fs.fs_utils import check_replaceable, UnsafeOverwriteError
+from ...utils import show_error
 
 console = Console()
 
@@ -40,6 +42,11 @@ def expert_create_mode(
     project_full_path = os.path.join(project_path, project_name)
 
     if Path(project_full_path).exists():
+        try:
+            check_replaceable(project_full_path)
+        except UnsafeOverwriteError as err:
+            show_error(str(err))
+            raise typer.Exit(code=1)
         if force:
             overwrite = True
             console.print("✨ Force overwrite enabled, proceeding...", style="green")
@@ -70,6 +77,10 @@ def expert_create_mode(
         success = create_from_template(project_name, 'docker', components, base_path=project_path, port_config=port_config, overwrite=overwrite)
     else:
         success = create_from_template(project_name, template_or_combo, components, base_path=project_path, port_config=port_config, overwrite=overwrite)
+
+    if not success:
+        # create_from_template already printed why; make it visible to scripts too
+        raise typer.Exit(code=1)
 
     if success:
         full_path = os.path.join(project_path, project_name)

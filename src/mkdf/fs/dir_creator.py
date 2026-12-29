@@ -1,6 +1,6 @@
 import shutil
 from pathlib import Path
-from .fs_utils import _to_pathlib_path, is_path_safe
+from .fs_utils import _to_pathlib_path, is_path_safe, check_replaceable
 
 def create_directory(path: str | Path, overwrite: bool = False):
     """Creates a directory, with recursive creation.
@@ -19,6 +19,7 @@ def create_directory(path: str | Path, overwrite: bool = False):
     try:
         if path_obj.exists():
             if overwrite:
+                check_replaceable(path_obj)  # never delete the folder you stand in, your home, or /
                 shutil.rmtree(path_obj) # Remove existing directory to truly overwrite
             else:
                 raise FileExistsError(f"Directory already exists: {path_obj}")

@@ -6,6 +6,8 @@ import click
 
 from ..ui.tables import show_templates_table, show_docker_components_table
 from ..ui.panels import print_success_confirmation
+from ...fs.fs_utils import check_replaceable, UnsafeOverwriteError
+from ...utils import show_error
 from ...core import create_from_template
 from ..validators.path import get_project_path
 from ..models.ports import get_interactive_port_config
@@ -77,7 +79,8 @@ def guided_template_selection(project_name: str, project_path: str, overwrite: b
     # Clean UI separator before technical logs
     print("\n🚀 Creating your project...")
     
-    create_from_template(project_name, selected_template, base_path=project_path, overwrite=overwrite)
+    if not create_from_template(project_name, selected_template, base_path=project_path, overwrite=overwrite):
+        raise typer.Exit(code=1)
 
     full_path = os.path.join(project_path, project_name)
     print_success_confirmation(project_name, full_path, selected_template)
@@ -148,7 +151,8 @@ def guided_docker_combo(project_name: str, project_path: str, overwrite: bool = 
     # Clean UI separator before technical logs
     print("\n🚀 Creating your project...")
     
-    create_from_template(project_name, 'docker', valid_components, base_path=project_path, port_config=port_config, overwrite=overwrite)
+    if not create_from_template(project_name, 'docker', valid_components, base_path=project_path, port_config=port_config, overwrite=overwrite):
+        raise typer.Exit(code=1)
 
     full_path = os.path.join(project_path, project_name)
     print_success_confirmation(project_name, full_path, 'docker')
@@ -170,6 +174,11 @@ def guided_create_mode(project_name: str = None, force: bool = False):
 
     overwrite = False
     if Path(full_project_path).exists():
+        try:
+            check_replaceable(full_project_path)
+        except UnsafeOverwriteError as err:
+            show_error(str(err))
+            raise typer.Exit(code=1)
         if force:
             overwrite = True
             console.print("✨ Force overwrite enabled, proceeding...", style="green")
