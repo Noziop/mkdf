@@ -68,7 +68,7 @@ You get a `docker-compose.yml`, a `backend/` and a `frontend/` that already talk
 - databases have healthchecks and the backend waits for them (`depends_on: service_healthy`);
 - with Traefik, everything is served on `http://my-stack.localhost:<port>` (`/api` goes to the backend).
 
-Want it on GitHub too? Add `--github` (private repo; `--public` for a public one): MKDF runs `git init`, commits and pushes through the `gh` CLI.
+Want it on GitHub too? Add `--github` (private repo; `--public` for a public one; `--org name` for an organisation): MKDF runs `git init`, commits and pushes through the `gh` CLI.
 
 Pick your own ports if you want:
 

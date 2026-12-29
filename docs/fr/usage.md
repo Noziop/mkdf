@@ -50,6 +50,7 @@ Le mot `docker` après le nom du projet active le mode stack ; les mots suivants
 | `--subnet CIDR` | Sous-réseau Docker (un sous-réseau libre est choisi si omis) |
 | `--github` | Crée aussi un dépôt GitHub pour le projet, voir [plus bas](#publier-sur-github) |
 | `--public` | Avec `--github` : dépôt public (privé par défaut) |
+| `--org NOM` | Crée le dépôt dans l'organisation GitHub `NOM` au lieu de votre compte (implique `--github`) |
 
 Un port donné est utilisé s'il est libre ; sinon MKDF prend le suivant libre. Si le dossier du projet existe déjà et que vous n'avez pas mis `--force`, MKDF demande deux confirmations avant de le supprimer.
 
@@ -58,6 +59,7 @@ Un port donné est utilisé s'il est libre ; sinon MKDF prend le suivant libre. 
 ```bash
 mkdf create my-stack docker fastapi vue postgresql --github          # dépôt privé
 mkdf create my-stack docker fastapi vue postgresql --github --public
+mkdf create my-stack docker fastapi vue postgresql --org ma-societe   # dans une organisation (implique --github)
 ```
 
 Une fois le projet généré, MKDF :
@@ -67,7 +69,7 @@ Une fois le projet généré, MKDF :
 3. lance `git init -b main` et fait le commit `chore: initial commit from mkdf` (votre `user.name` / `user.email` git doivent être définis) ;
 4. lance `gh repo create <nom> --private|--public --source . --remote origin --push`.
 
-Le dépôt est créé sous votre propre compte GitHub, au nom du projet (les caractères refusés par GitHub deviennent `-`). En mode guidé (`mkdf create`) et dans le menu interactif (créateurs de template et de combo Docker), MKDF pose la question une fois le projet créé, uniquement si `gh` est installé et que la création a réussi.
+Le dépôt est créé sous votre propre compte GitHub, ou sous l'organisation donnée avec `--org` (il faut avoir le droit d'y créer des dépôts ; le nom est vérifié avant toute création, et en mode guidé comme dans le menu MKDF demande l'organisation, vide signifiant votre compte). Il porte le nom du projet (les caractères refusés par GitHub deviennent `-`). En mode guidé (`mkdf create`) et dans le menu interactif (créateurs de template et de combo Docker), MKDF pose la question une fois le projet créé, uniquement si `gh` est installé et que la création a réussi.
 
 Si `gh` n'est pas installé, MKDF ne l'installe jamais : il affiche seulement la commande d'installation adaptée à votre système (`brew`, `apt`, `dnf`, `pacman`, `winget`...) ou le lien https://cli.github.com/. Si `gh` est installé mais que vous n'êtes pas connecté, le mode guidé et le menu interactif proposent de lancer `gh auth login` pour vous, une fois que vous avez répondu oui à la création d'un dépôt (avec `--github`, l'erreur vous indique de le faire vous-même). MKDF ne lit ni ne stocke jamais vos identifiants.
 
