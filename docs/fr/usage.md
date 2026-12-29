@@ -106,7 +106,9 @@ mkdf 'img/{1..3}.png'                           # plages numériques et lettres 
 
 ## Rien n'est écrasé
 
-Un dossier ou un fichier qui existe déjà n'est jamais touché : il est signalé (`[SKIP] ... already exists`) et laissé tel quel, donc un motif peut être relancé sans risque et une faute de frappe n'efface rien. C'est vrai aussi pour un chemin simple (`mkdf notes.txt`) et en mode interactif. Ajoutez `--force` (ou `-f`) pour vraiment remplacer ce qui existe : les fichiers sont vidés et **les dossiers existants sont supprimés avec leur contenu**, puis recréés. Code de sortie : `0` si tout a été créé ou existait déjà, `1` si un chemin n'a pas pu être créé (par exemple un dossier système).
+Un dossier ou un fichier qui existe déjà n'est jamais touché : il est signalé (`[SKIP] ... already exists`) et laissé tel quel, donc un motif peut être relancé sans risque et une faute de frappe n'efface rien. C'est vrai aussi pour un chemin simple (`mkdf notes.txt`) et en mode interactif. Ajoutez `--force` (ou `-f`) pour vraiment remplacer ce qui existe : les fichiers sont vidés et **les dossiers existants sont supprimés avec leur contenu**, puis recréés. Code de sortie : `0` si tout a été créé ou existait déjà, `1` si quelque chose n'a pas pu être créé : un chemin, un modèle ou composant inconnu, un remplacement refusé.
+
+`--force` ne supprime jamais le dossier dans lequel vous vous trouvez ni l'un de ses parents, votre dossier personnel, ni `/` (`mkdf create . app --force` est refusé, les liens symboliques sont résolus d'abord). Créez plutôt le projet dans un nouveau sous-dossier.
 
 ## Configuration
 
