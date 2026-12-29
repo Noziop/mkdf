@@ -8,6 +8,8 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+## [0.2.9] - 2026-12-29
+
 ### Changed
 - Laravel is now a real, bootable project instead of a skeleton: `artisan`, `bootstrap/`, `routes/`, `public/index.php`, a random `APP_KEY`, served by `php -S` on port 8000 (was php-fpm on 9000, which nothing could reach). Traefik now routes it like the other backends.
 - Laravel exposes `GET /api/health` and handles CORS through `CORS_ORIGINS` (`config/cors.php`).
