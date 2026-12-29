@@ -102,7 +102,7 @@ mkdf 'img/{1..3}.png'                           # plages numériques et lettres 
 
 À savoir :
 
-- Un chemin qui se termine par un nom de fichier avec extension (ou un fichier caché) crée un **fichier** ; tout le reste crée un **dossier**.
+- Un chemin qui se termine par un nom de fichier avec extension (ou un fichier caché) crée un **fichier**, de même que les fichiers connus sans extension (`Makefile`, `Dockerfile`, `LICENSE`, `README`, `Procfile`, `CODEOWNERS`... quelle que soit la casse) ; tout le reste crée un **dossier**. Ajoutez un `/` final pour forcer un dossier.
 - Les groupes imbriqués et plusieurs groupes par chemin sont gérés.
 - L'expansion suit bash : le texte avant et après un groupe est concaténé tel quel, aucun séparateur n'est jamais ajouté (`'a/f_{1,2}.py'` donne `a/f_1.py` et `a/f_2.py`).
 

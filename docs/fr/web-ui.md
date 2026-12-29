@@ -21,6 +21,8 @@ mkdf web status                # PID et URL
 mkdf web stop
 ```
 
+`stop` et `status` n'agissent que sur un processus qui est réellement le serveur MKDF : un fichier PID resté après un plantage ou un redémarrage, dont le numéro appartient désormais à un autre programme, est ignoré et supprimé, et ce programme n'est jamais signalé.
+
 Ouvrez ensuite l'URL affichée par `start` (par défaut <http://localhost:9500>). Le serveur en arrière-plan écrit son journal dans `~/.config/mkdf/web.log`.
 
 Le port par défaut vient de `web_port_start` dans `~/.config/mkdf/config.json` (voir [Utilisation](usage.md#configuration)).
