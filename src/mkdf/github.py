@@ -96,6 +96,16 @@ def _run(args: List[str], cwd: Path, what: str) -> str:
     return result.stdout
 
 
+def check_owner(owner: Optional[str]) -> Optional[str]:
+    """Validate a GitHub organisation (or user) login; None/empty means your own account."""
+    owner = (owner or "").strip()
+    if not owner:
+        return None
+    if not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?", owner) or "--" in owner:
+        raise GithubError(f"'{owner}' is not a valid GitHub organisation name (letters, digits and single '-', up to 39 characters).")
+    return owner
+
+
 def check_prerequisites(cwd: Path) -> None:
     if shutil.which("git") is None:
         raise GithubError("git is not installed.")
@@ -105,7 +115,7 @@ def check_prerequisites(cwd: Path) -> None:
         raise GithubError("You are not logged in to GitHub. Run: gh auth login")
 
 
-def publish_to_github(project_dir: str, project_name: str, public: bool = False) -> None:
+def publish_to_github(project_dir: str, project_name: str, public: bool = False, owner: Optional[str] = None) -> None:
     """git init + initial commit, then `gh repo create` (private by default) and push.
 
     The project directory is left untouched on failure, except for the local git
@@ -113,6 +123,7 @@ def publish_to_github(project_dir: str, project_name: str, public: bool = False)
     """
     path = Path(project_dir)
     name = repo_name(project_name)
+    owner = check_owner(owner)
     check_prerequisites(path)
 
     if (path / ".git").exists():
@@ -131,16 +142,18 @@ def publish_to_github(project_dir: str, project_name: str, public: bool = False)
          "git commit (is user.name / user.email configured? try: git config --global user.name 'Your Name')")
 
     visibility = "--public" if public else "--private"
-    _run(["gh", "repo", "create", name, visibility, "--source", ".", "--remote", "origin", "--push",
+    target = f"{owner}/{name}" if owner else name
+    _run(["gh", "repo", "create", target, visibility, "--source", ".", "--remote", "origin", "--push",
           "--description", "Generated with MKDF"], path, "gh repo create")
 
 
-def publish_and_report(project_dir: str, project_name: str, public: bool = False) -> bool:
+def publish_and_report(project_dir: str, project_name: str, public: bool = False, owner: Optional[str] = None) -> bool:
     """Run publish_to_github and print the outcome; returns True on success."""
     kind = "public" if public else "private"
-    console.print(f"\n🐙 Creating a {kind} GitHub repository...", style="cyan")
+    where = f" in the {owner.strip()} organisation" if (owner or "").strip() else ""
+    console.print(f"\n🐙 Creating a {kind} GitHub repository{where}...", style="cyan")
     try:
-        publish_to_github(project_dir, project_name, public)
+        publish_to_github(project_dir, project_name, public, owner)
     except GithubError as e:
         console.print(f"❌ GitHub step failed: {e}", style="red")
         console.print("The project itself was created; you can publish it later with `gh repo create`.", style="yellow")

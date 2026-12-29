@@ -50,6 +50,7 @@ def create(
     traefik_dashboard_port: int = typer.Option(None, "--traefik-dashboard-port", help="Traefik dashboard port"),
     github: bool = typer.Option(False, "--github", help="Create a GitHub repository for the project (needs git and gh; private unless --public)"),
     public: bool = typer.Option(False, "--public", help="With --github: make the repository public"),
+    org: str = typer.Option(None, "--org", help="Create the GitHub repository in this organisation (implies --github)"),
 ):
     """
     Create a new project from template or Docker combo.
@@ -77,6 +78,7 @@ def create(
         traefik_dashboard_port,
         github=github,
         public=public,
+        org=org,
     )
 
 @app.callback()
