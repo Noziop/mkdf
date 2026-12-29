@@ -6,7 +6,7 @@ def get_project_path(project_name=""):
     default_base = Path(os.path.expanduser("~/projects/"))
     default_base.mkdir(parents=True, exist_ok=True)
 
-    prompt_text = "Enter Project path (absolute path) [ Default : ~/projects/ ]: "
+    prompt_text = "Enter Project path (absolute, or relative to the current folder) [ Default : ~/projects/ ]: "
     user_input = input(prompt_text).strip()
 
     if not user_input:
@@ -15,7 +15,9 @@ def get_project_path(project_name=""):
         expanded_path = Path(os.path.expanduser(user_input))
         final_path = expanded_path / project_name if project_name else expanded_path
     else:
-        final_path = default_base / user_input
+        # A relative path ('.', 'demo', '../x') is relative to where the user is,
+        # not to ~/projects/ (that is only the default for an empty answer).
+        final_path = Path(os.path.abspath(user_input))
         if project_name and not str(final_path).endswith(project_name):
              final_path = final_path / project_name
 
