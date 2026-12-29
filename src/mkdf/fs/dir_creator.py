@@ -2,12 +2,12 @@ import shutil
 from pathlib import Path
 from .fs_utils import _to_pathlib_path, is_path_safe
 
-def create_directory(path: str | Path, overwrite: bool = True):
+def create_directory(path: str | Path, overwrite: bool = False):
     """Creates a directory, with recursive creation.
 
     Args:
         path: The path to the directory to create.
-        overwrite: If True, remove existing directory and recreate it. If False, raise FileExistsError if the directory exists.
+        overwrite: If True, remove the existing directory (and everything in it) and recreate it. If False (default), raise FileExistsError if the directory exists.
 
     Raises:
         FileExistsError: If the directory already exists and overwrite is False.
@@ -23,5 +23,7 @@ def create_directory(path: str | Path, overwrite: bool = True):
             else:
                 raise FileExistsError(f"Directory already exists: {path_obj}")
         path_obj.mkdir(parents=True) # Create the directory (now it's guaranteed not to exist or was just removed)
+    except FileExistsError:
+        raise  # keep the documented exception type (FileExistsError is itself an OSError)
     except OSError as e:
         raise OSError(f"Error creating directory {path_obj}: {e}") from e
