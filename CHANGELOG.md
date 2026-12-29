@@ -8,6 +8,8 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-29
+
 ### Fixed
 - `mkdf web stop` / `status` / `start` no longer trust a stale PID file: the recorded process must really be the MKDF server. After a crash or reboot the number may belong to another program, which `stop` used to terminate (and which made `start` answer "already running").
 - `is_path_safe` compared text prefixes (so `/library`, `/binary`, `/etcetera` were refused) and ignored symlinks. It now compares whole path components after resolving symlinks and `..`, adds `/lib64`, `/lib32` and `/System`, and refuses `/` itself.
@@ -203,7 +205,8 @@ See [docs/changelog-legacy/CHANGELOG_0.1.1.txt](docs/changelog-legacy/CHANGELOG_
 ## C version (legacy)
 Frozen at tag `v1.0.0-c`.
 
-[Unreleased]: https://github.com/Noziop/mkdf/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/Noziop/mkdf/compare/v0.5.2...HEAD
+[0.5.2]: https://github.com/Noziop/mkdf/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/Noziop/mkdf/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/Noziop/mkdf/compare/v0.4.4...v0.5.0
 [0.4.4]: https://github.com/Noziop/mkdf/compare/v0.4.3...v0.4.4
