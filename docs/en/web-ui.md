@@ -1,35 +1,54 @@
-# Web UI (experimental)
+# Web UI
 
-MKDF ships a small browser interface and its API. It covers the same three actions as the CLI: create folders/files from a brace pattern (with a preview), create a template project, and create a Docker stack (with a `docker-compose.yml` preview).
+MKDF ships a browser interface and its API. It covers the same actions as the CLI, in four tabs:
 
-> **Status: experimental.** The interface works, but expect rough edges. Prefer the CLI for real work.
+- **Pattern Creator**: create folders and files from a brace pattern, with a live preview.
+- **Templates**: create a project from a template (the list comes from the server).
+- **Docker Combos**: pick components, optionally set the ports, preview the generated `docker-compose.yml`, create the stack.
+- **History**: the projects created from the interface, with their location.
+
+Templates and Docker components are listed from what MKDF really generates (the same list as the CLI). The page works offline: Vue and the icons are bundled (only the theme fonts come from Google Fonts and fall back to a system font without a network). Six themes are available.
+
+> **Status: beta.** Every tab and theme was checked in a real browser, but the CLI remains the most complete tool.
 
 ## Run the interface
 
 ```bash
-mkdf web start                 # background server on the first free port from 9500
+mkdf web                       # same as `mkdf web start`
 mkdf web start --port 9600     # choose the port (the next free one is used if it is busy)
 mkdf web start --no-detach     # run in this terminal, Ctrl+C to stop
 mkdf web status                # PID and URL
 mkdf web stop
 ```
 
-Then open the URL printed by `start` (by default <http://localhost:9500>). The background server writes its log to `~/.config/mkdf/web.log`. Projects are created relative to the directory where `mkdf web start` was run.
+Then open the URL printed by `start` (by default <http://localhost:9500>). The background server writes its log to `~/.config/mkdf/web.log`.
 
 The default port comes from `web_port_start` in `~/.config/mkdf/config.json` (see [Usage](usage.md#configuration)).
+
+## Using the forms
+
+- **Create in folder**: where the project is created. The field is pre-filled with the last folder used from the interface, or the folder where `mkdf web` was started. It must exist and be writable.
+- **Existing projects are protected.** If the folder already exists, creation is refused. Tick *Replace it if it already exists* to delete and recreate it (a warning is shown).
+- **Patterns never overwrite.** Existing folders are kept and existing files are left untouched; the result says how many items were skipped.
+- **Ports** (Docker tab, optional): backend, frontend, database, redis. Empty means the first free port from the default. Values must be between 1024 and 65535 and different from each other; the preview uses them.
+- **GitHub** (Templates and Docker tabs): *Create a GitHub repository*, with *Public* and an *Organisation* (empty = your own account). Same behaviour as `--github`, `--public`, `--org` ([details](usage.md#publish-to-github)). The option is disabled with an explanation when `gh` is not installed or not logged in (run `gh auth login` in a terminal, then reload the page). If the GitHub step fails, the project is kept and the message says why.
+- **History** lists what was created from the interface. *Clear history* removes the list only, never a project.
 
 ## API endpoints
 
 | Method | Path | Body | Result |
 |---|---|---|---|
+| GET | `/api/options` | | Version, default folder, templates, Docker components, GitHub availability |
 | GET | `/api/themes` | | Available themes |
-| GET | `/api/templates` | | Available templates (without Docker) |
+| GET | `/api/templates` | | Available templates (without Docker), by group |
+| GET | `/api/history` | | Recent creations (`?limit=`) |
+| DELETE | `/api/history` | | Clears the list |
 | POST | `/preview_pattern` | `{"pattern": "app/{src,docs}"}` | Expanded paths |
-| POST | `/create_pattern` | `{"pattern": "..."}` | Creates them |
-| POST | `/create_template` | `{"project_name": "x", "template_type": "fastapi"}` | Creates a template project |
-| POST | `/preview_docker_compose` | `{"components": ["fastapi", "vue"]}` | The generated `docker-compose.yml` |
-| POST | `/create_docker` | `{"project_name": "x", "components": [...]}` | Creates a stack |
+| POST | `/create_pattern` | `{"pattern": "...", "base_path": "..."}` | Creates the missing ones |
+| POST | `/create_template` | `{"project_name": "x", "template_type": "fastapi", "base_path": "...", "overwrite": false, "github": false, "public": false, "org": ""}` | Creates a template project |
+| POST | `/preview_docker_compose` | `{"components": ["fastapi", "vue"], "ports": {"backend": 8800}, "project_name": "x"}` | The generated `docker-compose.yml` |
+| POST | `/create_docker` | `{"project_name": "x", "components": [...], "ports": {...}, "base_path": "...", "overwrite": false, "github": false}` | Creates a stack |
 
-Every create/preview endpoint answers `{"success": true|false, ...}`.
+`base_path` is optional (default: the folder where the server runs). Every create/preview endpoint answers `{"success": true|false, ...}`; when `github` was requested, the answer also carries `github: {success, message}`.
 
 uvicorn listens on `127.0.0.1` by default. The server can create files wherever its process can write, so do not expose it on a network.

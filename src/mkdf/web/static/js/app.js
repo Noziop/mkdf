@@ -1,6 +1,6 @@
 const { createApp } = Vue
 
-createApp({
+const app = createApp({
     components: {
         'navbar': Navbar,
         'pattern-creator': PatternCreator,
@@ -13,9 +13,14 @@ createApp({
             activeTab: 'pattern' // Default active tab
         };
     },
+    computed: {
+        loadError() { return MkdfStore.loadError; },
+        ready() { return !!MkdfStore.options; }
+    },
     template: `
         <navbar></navbar>
         <div class="page-container">
+            <div class="result err" v-if="loadError">{{ loadError }}</div>
             <nav class="tabs">
                 <div class="tab" :class="{ active: activeTab === 'pattern' }" @click="activeTab = 'pattern'">
                     <i class="fas fa-code-branch"></i> Pattern Creator
@@ -38,4 +43,6 @@ createApp({
             </div>
         </div>
     `
-}).mount('#app');
+});
+
+loadOptions().finally(() => app.mount('#app'));

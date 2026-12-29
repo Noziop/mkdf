@@ -8,6 +8,20 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+### Fixed
+- **Web UI was an empty shell**: all six themes hide `.tab-content` unless it also has `.active`, and no component set it, so every tab showed nothing. Found by opening the page in a real browser.
+- Web UI: creating a project replaced an existing folder of the same name without asking (`overwrite=True`), and a pattern deleted existing folders and truncated existing files. Projects are now refused when they exist (explicit *Replace it* option) and patterns only create what is missing.
+- Web UI: the Docker tab offered components MKDF cannot generate (springboot, aspnet, echo, ruby-rails, slim, static, kafka, caddy), the Templates tab used a hard-coded list and an API shape it did not understand, the `girly` theme pointed to a stylesheet that was renamed to `barbitch`, and the header always said v1.0.0.
+- Web server: SQL echo is no longer written to the log.
+
+### Added
+- Web UI: choose the destination folder, set the backend/frontend/database/redis ports (the preview uses them), create the GitHub repository (public/private, organisation) like `--github`/`--org`, and a real History tab (with *Clear history*). Results are shown inline instead of `alert()` popups.
+- `GET /api/options` (version, default folder, templates, Docker components, GitHub availability), `GET`/`DELETE /api/history`; the create endpoints accept `base_path`, `overwrite`, `ports`, `github`, `public`, `org`.
+- Vue and Font Awesome are bundled (`static/vendor/`), so the page no longer needs a CDN.
+
+### Tested
+- Every tab, the six themes, the existing-project protection, ports, the GitHub step (with a fake `gh`) and the history were exercised in a real browser (headless Chromium): 24 checks, no console error, no failed request.
+
 ## [0.3.1] - 2026-12-29
 
 ### Fixed

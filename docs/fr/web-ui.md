@@ -1,35 +1,54 @@
-# Interface web (expérimentale)
+# Interface web
 
-MKDF fournit une petite interface dans le navigateur et son API. Elle couvre les trois mêmes actions que le CLI : créer dossiers/fichiers à partir d'un motif d'accolades (avec aperçu), créer un projet depuis un modèle, et créer une stack Docker (avec aperçu du `docker-compose.yml`).
+MKDF fournit une interface dans le navigateur et son API. Elle couvre les mêmes actions que le CLI, en quatre onglets :
 
-> **État : expérimentale.** L'interface fonctionne, mais attendez-vous à des aspérités. Préférez le CLI pour un vrai travail.
+- **Pattern Creator** : créer dossiers et fichiers à partir d'un motif d'accolades, avec aperçu en direct.
+- **Templates** : créer un projet depuis un modèle (la liste vient du serveur).
+- **Docker Combos** : choisir les composants, régler éventuellement les ports, prévisualiser le `docker-compose.yml` généré, créer la stack.
+- **History** : les projets créés depuis l'interface, avec leur emplacement.
+
+Les modèles et composants Docker proposés sont ceux que MKDF sait réellement générer (la même liste que le CLI). La page fonctionne hors ligne : Vue et les icônes sont embarqués (seules les polices des thèmes viennent de Google Fonts, avec une police système de repli sans réseau). Six thèmes sont disponibles.
+
+> **État : bêta.** Chaque onglet et chaque thème ont été vérifiés dans un vrai navigateur, mais le CLI reste l'outil le plus complet.
 
 ## Lancer l'interface
 
 ```bash
-mkdf web start                 # serveur en arrière-plan sur le premier port libre à partir de 9500
+mkdf web                       # identique à `mkdf web start`
 mkdf web start --port 9600     # choisir le port (le suivant libre est pris s'il est occupé)
 mkdf web start --no-detach     # lancer dans ce terminal, Ctrl+C pour arrêter
 mkdf web status                # PID et URL
 mkdf web stop
 ```
 
-Ouvrez ensuite l'URL affichée par `start` (par défaut <http://localhost:9500>). Le serveur en arrière-plan écrit son journal dans `~/.config/mkdf/web.log`. Les projets sont créés relativement au dossier où `mkdf web start` a été lancé.
+Ouvrez ensuite l'URL affichée par `start` (par défaut <http://localhost:9500>). Le serveur en arrière-plan écrit son journal dans `~/.config/mkdf/web.log`.
 
 Le port par défaut vient de `web_port_start` dans `~/.config/mkdf/config.json` (voir [Utilisation](usage.md#configuration)).
+
+## Utiliser les formulaires
+
+- **Create in folder** : où le projet est créé. Le champ est prérempli avec le dernier dossier utilisé depuis l'interface, ou avec le dossier où `mkdf web` a été lancé. Il doit exister et être accessible en écriture.
+- **Les projets existants sont protégés.** Si le dossier existe déjà, la création est refusée. Cochez *Replace it if it already exists* pour le supprimer et le recréer (un avertissement s'affiche).
+- **Les motifs n'écrasent jamais.** Les dossiers existants sont conservés et les fichiers existants laissés intacts ; le résultat indique combien d'éléments ont été ignorés.
+- **Ports** (onglet Docker, facultatif) : backend, frontend, database, redis. Vide = premier port libre à partir du défaut. Les valeurs doivent être entre 1024 et 65535 et différentes entre elles ; l'aperçu les utilise.
+- **GitHub** (onglets Templates et Docker) : *Create a GitHub repository*, avec *Public* et une *Organisation* (vide = votre compte). Même comportement que `--github`, `--public`, `--org` ([détails](usage.md#publier-sur-github)). L'option est désactivée avec une explication si `gh` n'est pas installé ou pas connecté (lancez `gh auth login` dans un terminal, puis rechargez la page). Si l'étape GitHub échoue, le projet est conservé et le message en donne la raison.
+- **History** liste ce qui a été créé depuis l'interface. *Clear history* ne vide que la liste, jamais un projet.
 
 ## Points d'entrée de l'API
 
 | Méthode | Chemin | Corps | Résultat |
 |---|---|---|---|
+| GET | `/api/options` | | Version, dossier par défaut, modèles, composants Docker, disponibilité de GitHub |
 | GET | `/api/themes` | | Thèmes disponibles |
-| GET | `/api/templates` | | Modèles disponibles (hors Docker) |
+| GET | `/api/templates` | | Modèles disponibles (hors Docker), par groupe |
+| GET | `/api/history` | | Créations récentes (`?limit=`) |
+| DELETE | `/api/history` | | Vide la liste |
 | POST | `/preview_pattern` | `{"pattern": "app/{src,docs}"}` | Chemins développés |
-| POST | `/create_pattern` | `{"pattern": "..."}` | Les crée |
-| POST | `/create_template` | `{"project_name": "x", "template_type": "fastapi"}` | Crée un projet depuis un modèle |
-| POST | `/preview_docker_compose` | `{"components": ["fastapi", "vue"]}` | Le `docker-compose.yml` généré |
-| POST | `/create_docker` | `{"project_name": "x", "components": [...]}` | Crée une stack |
+| POST | `/create_pattern` | `{"pattern": "...", "base_path": "..."}` | Crée ceux qui manquent |
+| POST | `/create_template` | `{"project_name": "x", "template_type": "fastapi", "base_path": "...", "overwrite": false, "github": false, "public": false, "org": ""}` | Crée un projet depuis un modèle |
+| POST | `/preview_docker_compose` | `{"components": ["fastapi", "vue"], "ports": {"backend": 8800}, "project_name": "x"}` | Le `docker-compose.yml` généré |
+| POST | `/create_docker` | `{"project_name": "x", "components": [...], "ports": {...}, "base_path": "...", "overwrite": false, "github": false}` | Crée une stack |
 
-Chaque point de création ou d'aperçu répond `{"success": true|false, ...}`.
+`base_path` est facultatif (par défaut : le dossier où tourne le serveur). Chaque point de création ou d'aperçu répond `{"success": true|false, ...}` ; si `github` a été demandé, la réponse contient aussi `github: {success, message}`.
 
 uvicorn écoute sur `127.0.0.1` par défaut. Le serveur peut créer des fichiers partout où son processus peut écrire : ne l'exposez pas sur un réseau.

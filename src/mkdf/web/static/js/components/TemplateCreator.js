@@ -1,77 +1,53 @@
 const TemplateCreator = {
+    components: { 'publish-options': PublishOptions, 'result-box': ResultBox },
     template: `
-        <div class="tab-content">
+        <div class="tab-content active">
             <h2>Templates</h2>
             <div class="form-group">
                 <label for="template-project-name">Project Name:</label>
-                <input type="text" id="template-project-name" v-model="templateProjectName">
+                <input type="text" id="template-project-name" v-model="form.project_name">
             </div>
             <div class="form-group">
                 <label for="template-type">Template Type:</label>
-                <select id="template-type" v-model="selectedTemplate">
-                    <option value="simple">Simple</option>
-                    <option value="low_level">Low Level (C/C++)</option>
-                    <option value="react">React</option>
-                    <option value="vue">Vue</option>
-                    <option value="flask">Flask</option>
-                    <option value="fastapi">FastAPI</option>
-                    <option value="express">Express</option>
-                    <option value="laravel">Laravel</option>
-                    <option value="slim">Slim</option>
+                <select id="template-type" v-model="form.template_type">
+                    <option v-if="!groups" value="" disabled>Loading...</option>
+                    <optgroup v-for="(names, group) in groups" :key="group" :label="group">
+                        <option v-for="name in names" :key="name" :value="name">{{ name }}</option>
+                    </optgroup>
                 </select>
             </div>
-            <button @click="createTemplate"><i class="fas fa-plus-circle"></i> Create Project</button>
+            <publish-options :form="form"></publish-options>
+            <button @click="createTemplate" :disabled="busy || !form.project_name || !form.template_type"><i class="fas fa-plus-circle"></i> Create Project</button>
+            <result-box :result="result"></result-box>
         </div>
     `,
     data() {
         return {
-            templateProjectName: '',
-            selectedTemplate: 'simple'
+            form: { project_name: '', template_type: '', base_path: '', overwrite: false, github: false, public: false, org: '' },
+            busy: false,
+            result: null
         };
     },
+    computed: {
+        groups() { return MkdfStore.options ? MkdfStore.options.templates : null; }
+    },
+    watch: {
+        groups: { immediate: true, handler(groups) {
+            if (!groups) return;
+            if (!this.form.base_path) this.form.base_path = MkdfStore.options.default_base_path;
+            if (!this.form.template_type) this.form.template_type = Object.values(groups)[0][0];
+        } }
+    },
     methods: {
-        /**
-         * Fetches available templates from the server.
-         * This method can be expanded to populate the template options dynamically.
-         */
-        async get_templates() {
-            try {
-                const response = await fetch('/api/templates');
-                const data = await response.json();
-                if (data.templates) {
-                    this.templates = data.templates;
-                } else {
-                    console.error('No templates found');
-                }
-            } catch (error) {
-                console.error('Error fetching templates:', error);
-            }
-        },
-
-        /**
-         * Creates a new project template based on the selected type.
-         * Sends a POST request to the server with the project name and template type.
-         */
         async createTemplate() {
+            this.busy = true;
             try {
-                const response = await fetch('/create_template', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ project_name: this.templateProjectName, template_type: this.selectedTemplate }),
-                });
-                const data = await response.json();
-                alert(data.message); // Replace with a proper notification system
+                this.result = await postJson('/create_template', this.form);
+                if (this.result.success) MkdfStore.historyTick++;
             } catch (error) {
-                alert(`Error creating project: ${error}`); // Replace with a proper notification system
+                this.result = { success: false, message: `Error creating project: ${error}` };
             }
-            }
-        },
-        mounted() {
-            /**
-             * Initializes the component by fetching available templates from the server.
-             */
-            this.get_templates();
+            this.busy = false;
         }
     }
+};
