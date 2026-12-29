@@ -8,6 +8,8 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-12-29
+
 ### Fixed
 - Guided mode and interactive menu: a relative project path (`.`, `demo`, `../x`) was resolved under `~/projects/` (so `.` created the project in `~/projects/`). It is now relative to the current folder; an empty answer still means `~/projects/`.
 
@@ -180,7 +182,8 @@ See [docs/changelog-legacy/CHANGELOG_0.1.1.txt](docs/changelog-legacy/CHANGELOG_
 ## C version (legacy)
 Frozen at tag `v1.0.0-c`.
 
-[Unreleased]: https://github.com/Noziop/mkdf/compare/v0.4.3...HEAD
+[Unreleased]: https://github.com/Noziop/mkdf/compare/v0.4.4...HEAD
+[0.4.4]: https://github.com/Noziop/mkdf/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/Noziop/mkdf/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/Noziop/mkdf/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/Noziop/mkdf/compare/v0.4.0...v0.4.1
