@@ -15,7 +15,7 @@ MKDF génère un dossier de projet avec un `docker-compose.yml`, un `.env`, le c
 | Backend | `fastapi`, `django`, `symfony` | 8000 |
 | Backend | `flask` | 5000 |
 | Backend | `express`, `gofiber` | 3000 |
-| Backend | `laravel` (squelette, php-fpm) | 9000 |
+| Backend | `laravel` (Laravel 12, `php -S`) | 8000 |
 | Frontend | `react`, `vue`, `nextjs`, `nuxtjs` | 3000 |
 | Frontend | `angular` | 4200 |
 | Frontend | `svelte` | 5173 |
@@ -41,7 +41,7 @@ Vous n'avez rien à configurer :
    - avec Traefik : `http://<projet>.localhost:<port traefik>/api`
    - sans Traefik : `http://localhost:<port hôte du backend>/api`
 2. **Point de santé.** Chaque backend HTTP (`fastapi`, `flask`, `django`, `express`, `gofiber`, `symfony`) répond à `GET /api/health` par `{"status": "ok"}`. Chaque frontend l'appelle au chargement et affiche « API status: ... ».
-3. **CORS.** Le backend lit `CORS_ORIGINS` (liste séparée par des virgules, injectée par MKDF avec la vraie origine du frontend) pour que le navigateur accepte la réponse. Laravel ne gère pas encore le CORS.
+3. **CORS.** Le backend lit `CORS_ORIGINS` (liste séparée par des virgules, injectée par MKDF avec la vraie origine du frontend) pour que le navigateur accepte la réponse. Laravel le lit dans `config/cors.php`.
 4. **Routage Traefik.** Avec `traefik`, `http://<projet>.localhost:<port>/` va vers le frontend et `/api` vers le backend. `*.localhost` se résout en 127.0.0.1 dans les navigateurs récents et avec `curl`.
 
 ## Bases de données et ordre de démarrage
@@ -87,6 +87,6 @@ Ne déployez pas une stack générée telle quelle.
 
 ## Limites connues
 
-- `laravel` est un squelette : `composer.json` et `.env` seulement, php-fpm sans serveur web devant, pas de point de santé ni de CORS.
+- `laravel` est une application Laravel 12 minimale (`artisan`, routes, `/api/health`, CORS, `APP_KEY` aléatoire) servie par le serveur intégré de PHP : adaptée au développement, pas à la production. Elle gère PostgreSQL, MySQL et MariaDB (PDO) ; MongoDB n'est pas câblé. Le premier démarrage lance `composer install` pendant la construction de l'image (environ deux minutes).
 - Certains frontends tournent encore sur Node 18, en fin de vie.
 - Vérifié avec de vrais `docker compose up` et des requêtes HTTP ; pas encore vérifié dans un vrai navigateur, ni avec des requêtes à la base depuis les applications générées.

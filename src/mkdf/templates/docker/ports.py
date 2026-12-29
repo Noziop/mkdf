@@ -21,7 +21,7 @@ SERVICE_PORTS: Dict[str, ServicePort] = {
     'flask': ServicePort('backend', 5000),
     'express': ServicePort('backend', 3000),
     'gofiber': ServicePort('backend', 3000),
-    'laravel': ServicePort('backend', 9000, http=False),  # php-fpm, needs a web server in front
+    'laravel': ServicePort('backend', 8000),
     # frontends
     'react': ServicePort('frontend', 3000),
     'vue': ServicePort('frontend', 3000),

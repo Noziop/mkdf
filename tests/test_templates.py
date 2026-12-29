@@ -82,6 +82,37 @@ def test_laravel_targets_a_supported_version():
     assert 'DB_HOST=mysql' in generate(['laravel', 'mysql'])['backend/.env']
 
 
+def test_laravel_is_a_bootable_project():
+    files = generate(['laravel', 'postgresql'])
+    for needed in ('artisan', 'bootstrap/app.php', 'bootstrap/providers.php', 'public/index.php', 'routes/api.php',
+                   'config/cors.php', 'storage/framework/views/.gitignore', 'bootstrap/cache/.gitignore'):
+        assert 'backend/' + needed in files, needed
+    assert "Route::get('/health'" in files['backend/routes/api.php']  # served as /api/health
+    assert "env('CORS_ORIGINS'" in files['backend/config/cors.php']
+    assert json.loads(files['backend/composer.json'])['autoload']['psr-4'] == {'App\\': 'app/'}
+    dockerfile = DockerComposeFactory.create(['laravel'], 'demo', BASE_PORTS)['backend']['Dockerfile']
+    assert '"-t", "public"' in dockerfile and 'pdo_pgsql' in dockerfile and 'pdo_mysql' in dockerfile
+
+
+def test_laravel_app_key_is_a_real_random_key():
+    # regression: the placeholder "base64:YOUR_APP_KEY_HERE" made Laravel refuse to boot
+    import base64, re
+    keys = []
+    for _ in range(2):
+        env = generate(['laravel'])['backend/.env']
+        key = re.search(r'^APP_KEY=base64:(\S+)$', env, re.M).group(1)
+        assert len(base64.b64decode(key)) == 32
+        keys.append(key)
+    assert keys[0] != keys[1]
+
+
+@pytest.mark.parametrize('db, connection, host', [('postgresql', 'pgsql', 'postgresql'), ('mysql', 'mysql', 'mysql'), ('mariadb', 'mariadb', 'mariadb')])
+def test_laravel_database_settings_reach_the_container(db, connection, host):
+    compose = yaml.safe_load(generate(['laravel', db])['docker-compose.yml'])
+    env = compose['services']['laravel']['environment']
+    assert f'DB_CONNECTION={connection}' in env and f'DB_HOST={host}' in env
+
+
 def test_angular_has_a_workspace():
     files = generate(['angular'])
     for needed in ('frontend/angular.json', 'frontend/tsconfig.json', 'frontend/src/index.html'):

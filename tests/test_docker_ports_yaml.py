@@ -27,8 +27,10 @@ class TestComposePortsAndYaml(unittest.TestCase):
     def test_traefik_labels_use_real_internal_port(self):
         services = compose(['flask', 'traefik'])['services']
         self.assertIn('traefik.http.services.demo-backend.loadbalancer.server.port=5000', services['flask']['labels'])
-        # php-fpm is not HTTP: no router
-        self.assertNotIn('labels', compose(['laravel', 'traefik'])['services']['laravel'])
+        # a database is not HTTP: no router
+        self.assertNotIn('labels', compose(['postgresql', 'traefik'])['services']['postgresql'])
+        self.assertIn('traefik.http.services.demo-backend.loadbalancer.server.port=8000',
+                      compose(['laravel', 'traefik'])['services']['laravel']['labels'])
 
     def test_same_role_gets_distinct_host_ports(self):
         services = compose(['flask', 'postgresql', 'mysql'])['services']

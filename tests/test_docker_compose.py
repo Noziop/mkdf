@@ -64,9 +64,11 @@ def test_traefik_accepts_interactive_menu_keys():
 
 
 def test_traefik_labels_use_real_internal_port_and_skip_non_http():
-    _, compose = build(['flask', 'laravel', 'traefik'] , **TRAEFIK_PORTS)
+    _, compose = build(['flask', 'laravel', 'postgresql', 'traefik'], **TRAEFIK_PORTS)
     assert any(l.endswith('server.port=5000') for l in compose['services']['flask']['labels'])
-    assert 'labels' not in compose['services']['laravel']
+    assert 'labels' not in compose['services']['postgresql']
+    # laravel now serves HTTP itself (php -S on 8000), so it is routable like the other backends
+    assert any(l.endswith('server.port=8000') for l in compose['services']['laravel']['labels'])
 
 
 def test_same_role_gets_distinct_host_ports():
