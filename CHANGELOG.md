@@ -8,6 +8,16 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+### Changed
+- Every generated Node image (react, vue, svelte, angular, nextjs, nuxtjs, express) now uses `node:22-alpine`; Node 18 and 20 are end-of-life. Checked with a real `docker compose up` for each frontend: HTTP 200 and `/api/health`.
+- `mkdf create <name> laravel` (without Docker) now generates the same bootable Laravel 12 skeleton as the Docker backend (`composer install && php artisan serve`) instead of a broken stub. Checked with a real composer install and HTTP requests.
+
+### Added
+- Laravel + MongoDB: the PHP `mongodb` extension, the `mongodb/laravel-mongodb` package and a `mongodb` connection are set up when the stack contains MongoDB. Checked with a real stack (ping, insert and count).
+
+### Fixed
+- The MongoDB container never created its root user, so every backend using credentials in its connection URL failed with "Authentication failed". It now receives `MONGO_INITDB_ROOT_USERNAME`, `MONGO_INITDB_ROOT_PASSWORD` and `MONGO_INITDB_DATABASE`.
+
 ## [0.2.9] - 2026-12-29
 
 ### Changed

@@ -87,6 +87,5 @@ Do not deploy a generated stack as is.
 
 ## Known limits
 
-- `laravel` is a minimal Laravel 12 app (`artisan`, routes, `/api/health`, CORS, a random `APP_KEY`) served by PHP's built-in server: fine for development, not for production. It supports PostgreSQL, MySQL and MariaDB (PDO); MongoDB is not wired. The first start runs `composer install` in the image build (about two minutes).
-- Some frontends still run on Node 18, which is end-of-life.
+- `laravel` is a minimal Laravel 12 app (`artisan`, routes, `/api/health`, CORS, a random `APP_KEY`) served by PHP's built-in server: fine for development, not for production. It supports PostgreSQL, MySQL and MariaDB (PDO) and MongoDB (`mongodb/laravel-mongodb`, with the PHP extension compiled at build time, which adds about a minute). The first start runs `composer install` in the image build (about two minutes).
 - Verified with real `docker compose up` and HTTP requests; not yet verified in a real browser, nor with database queries from the generated apps.

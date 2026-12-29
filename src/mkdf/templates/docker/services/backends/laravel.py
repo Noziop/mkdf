@@ -22,6 +22,21 @@ LARAVEL_DB = {
     },
 }
 
+# MongoDB is not a PDO driver: it needs the PHP extension, the mongodb/laravel-mongodb package and a
+# connection definition (added by AppServiceProvider, since config/database.php is not overridden).
+MONGO_ENV = [
+    'DB_CONNECTION=mongodb',
+    'DB_DATABASE=${MONGO_INITDB_DATABASE:-dbname}',
+    'MONGODB_URI=mongodb://${MONGO_INITDB_ROOT_USERNAME:-user}:${MONGO_INITDB_ROOT_PASSWORD:-password}@mongodb:27017/?authSource=admin',
+]
+
+MONGO_CONNECTION = '''        config(['database.connections.mongodb' => [
+            'driver' => 'mongodb',
+            'dsn' => env('MONGODB_URI', 'mongodb://127.0.0.1:27017'),
+            'database' => env('DB_DATABASE', 'dbname'),
+        ]]);
+'''
+
 KEEP = '*\n!.gitignore\n'
 
 
@@ -36,7 +51,9 @@ class LaravelService(DockerService):
         if db_config:
             depends_on.append(db_config['service_name'])
             db = LARAVEL_DB.get(db_config['service_name'])
-            if db:
+            if db_config['service_name'] == 'mongodb':
+                environment += MONGO_ENV
+            elif db:
                 environment += [
                     f"DB_CONNECTION={db['connection']}",
                     f"DB_HOST={db_config['service_name']}",
@@ -66,7 +83,15 @@ class LaravelService(DockerService):
 
         return config
 
-    def get_dockerfile_content(self) -> Optional[str]:
+    def get_dockerfile_content(self, components: Optional[List[str]] = None) -> Optional[str]:
+        mongo = ''
+        if 'mongodb' in (components or []):
+            mongo = '''RUN apk add --no-cache --virtual .build-deps $PHPIZE_DEPS openssl-dev \\
+    && pecl install mongodb \\
+    && docker-php-ext-enable mongodb \\
+    && apk del .build-deps
+
+'''
         return '''FROM php:8.3-cli-alpine
 
 WORKDIR /var/www/html
@@ -74,6 +99,7 @@ WORKDIR /var/www/html
 RUN apk add --no-cache git unzip postgresql-dev \\
     && docker-php-ext-install pdo pdo_mysql pdo_pgsql
 
+''' + mongo + '''
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 
 COPY . .
@@ -93,8 +119,21 @@ CMD ["php", "-S", "0.0.0.0:8000", "-t", "public"]
 
         db_config = detect_database_service(components)
         db = LARAVEL_DB.get(db_config['service_name']) if db_config else None
+        mongo = bool(db_config and db_config['service_name'] == 'mongodb')
         # a real, random key: Laravel refuses to boot with the old "YOUR_APP_KEY_HERE" placeholder
         app_key = 'base64:' + base64.b64encode(os.urandom(32)).decode()
+
+        if db:
+            # inside Docker these DB_* values are overridden by docker-compose (see the backend service)
+            db_env = (f"# Inside Docker these DB_* values are overridden by docker-compose\n"
+                      f"DB_CONNECTION={db['connection']}\nDB_HOST={db_config['service_name']}\nDB_PORT={db['port']}\n"
+                      "DB_DATABASE=dbname\nDB_USERNAME=user\nDB_PASSWORD=password\n\n")
+        elif mongo:
+            db_env = ("# Inside Docker these values are overridden by docker-compose\n"
+                      "DB_CONNECTION=mongodb\nDB_DATABASE=dbname\n"
+                      "MONGODB_URI=mongodb://user:password@mongodb:27017/?authSource=admin\n\n")
+        else:
+            db_env = "# no database selected: Laravel falls back to SQLite (database/database.sqlite)\n\n"
 
         env_content = f'''APP_NAME=Laravel
 APP_ENV=local
@@ -105,15 +144,7 @@ APP_URL=http://localhost:8000
 LOG_CHANNEL=stack
 LOG_LEVEL=debug
 
-# Inside Docker these DB_* values are overridden by docker-compose (see the backend service)
-DB_CONNECTION={db['connection'] if db else 'sqlite'}
-DB_HOST={db_config['service_name'] if db else '127.0.0.1'}
-DB_PORT={db['port'] if db else '3306'}
-DB_DATABASE={'dbname' if db else 'database/database.sqlite'}
-DB_USERNAME=user
-DB_PASSWORD=password
-
-SESSION_DRIVER=file
+{db_env}SESSION_DRIVER=file
 CACHE_STORE=file
 QUEUE_CONNECTION=sync
 FILESYSTEM_DISK=local
@@ -129,7 +160,7 @@ FILESYSTEM_DISK=local
     "require": {
         "php": "^8.2",
         "laravel/framework": "^12.0",
-        "laravel/tinker": "^2.10"
+        "laravel/tinker": "^2.10"''' + (',\n        "mongodb/laravel-mongodb": "^5.2"' if mongo else '') + '''
     },
     "autoload": {
         "psr-4": {
@@ -201,8 +232,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        //
-    }
+''' + (MONGO_CONNECTION if mongo else '        //\n') + '''    }
 }
 ''',
             'public/index.php': '''<?php

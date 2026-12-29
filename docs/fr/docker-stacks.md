@@ -87,6 +87,5 @@ Ne déployez pas une stack générée telle quelle.
 
 ## Limites connues
 
-- `laravel` est une application Laravel 12 minimale (`artisan`, routes, `/api/health`, CORS, `APP_KEY` aléatoire) servie par le serveur intégré de PHP : adaptée au développement, pas à la production. Elle gère PostgreSQL, MySQL et MariaDB (PDO) ; MongoDB n'est pas câblé. Le premier démarrage lance `composer install` pendant la construction de l'image (environ deux minutes).
-- Certains frontends tournent encore sur Node 18, en fin de vie.
+- `laravel` est une application Laravel 12 minimale (`artisan`, routes, `/api/health`, CORS, `APP_KEY` aléatoire) servie par le serveur intégré de PHP : adaptée au développement, pas à la production. Elle gère PostgreSQL, MySQL et MariaDB (PDO) ainsi que MongoDB (`mongodb/laravel-mongodb`, avec l'extension PHP compilée à la construction, ce qui ajoute environ une minute). Le premier démarrage lance `composer install` pendant la construction de l'image (environ deux minutes).
 - Vérifié avec de vrais `docker compose up` et des requêtes HTTP ; pas encore vérifié dans un vrai navigateur, ni avec des requêtes à la base depuis les applications générées.

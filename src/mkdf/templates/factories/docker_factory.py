@@ -1,3 +1,4 @@
+import inspect
 from typing import List, Dict, Any, Optional
 from pathlib import Path
 from ..docker.registry import get_service
@@ -31,6 +32,9 @@ class DockerfileFactory:
     @staticmethod
     def create(component: str, components: Optional[List[str]] = None) -> Optional[str]:
         service = get_service(component)
+        # most services have a fixed Dockerfile; a few (laravel + mongodb) depend on the other components
+        if 'components' in inspect.signature(service.get_dockerfile_content).parameters:
+            return service.get_dockerfile_content(components)
         return service.get_dockerfile_content()
 
 ProjectStructure = Dict[str, Any]

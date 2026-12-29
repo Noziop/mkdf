@@ -114,7 +114,7 @@ Détails, ports et règles de câblage : [Stacks Docker](docs/fr/docker-stacks.m
 - **Testé pour de vrai** (`docker compose up`, requêtes HTTP) : backends FastAPI, Flask, Django, Express, Go Fiber et Symfony ; frontends React, Vue, Next.js, Nuxt, Angular et Svelte ; PostgreSQL, MySQL/MariaDB et MongoDB ; Traefik, Prometheus, Grafana, Loki.
 - **Testé à chaque commit** (CI) : une matrice de 66 combinaisons de stacks passe `docker compose config`, plus des tests unitaires et de bout en bout du CLI et de l'API web.
 - **Limites connues** :
-  - `laravel` est une application Laravel 12 minimale sur le serveur intégré de PHP (PostgreSQL, MySQL, MariaDB ; MongoDB n'est pas câblé).
+  - `laravel` est une application Laravel 12 minimale sur le serveur intégré de PHP (PostgreSQL, MySQL, MariaDB, MongoDB).
   - Les applications générées sont des environnements de développement : secrets factices, ports de base de données publiés sur l'hôte. Ne les déployez pas telles quelles.
   - L'interface web est expérimentale : voir [Interface web](docs/fr/web-ui.md).
   - Pas encore vérifié : le `fetch` du frontend dans un vrai navigateur, ni les requêtes à la base depuis les applications générées.
