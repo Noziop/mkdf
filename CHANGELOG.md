@@ -8,6 +8,8 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-29
+
 ### Fixed
 - **Web UI was an empty shell**: all six themes hide `.tab-content` unless it also has `.active`, and no component set it, so every tab showed nothing. Found by opening the page in a real browser.
 - Web UI: creating a project replaced an existing folder of the same name without asking (`overwrite=True`), and a pattern deleted existing folders and truncated existing files. Projects are now refused when they exist (explicit *Replace it* option) and patterns only create what is missing.
