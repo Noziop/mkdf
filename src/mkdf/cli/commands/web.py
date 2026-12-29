@@ -34,9 +34,30 @@ def _write_state(pid: int, port: int) -> None:
     PID_FILE.write_text(f"{pid} {port}\n")
 
 
+def _is_mkdf_server(pid: int) -> bool:
+    """True only when `pid` is alive AND is an MKDF web server.
+
+    The PID file can outlive the server (crash, reboot): the number may then belong to any other
+    program, which `mkdf web stop` must never signal and `mkdf web` must not mistake for itself.
+    """
+    try:
+        cmd = psutil.Process(pid).cmdline()
+    except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
+        return False
+    if any(APP in part for part in cmd):  # detached: python -m uvicorn mkdf.web.server:app
+        return True
+    # --no-detach: the PID is the `mkdf web ...` process itself
+    return "web" in cmd and any(os.path.basename(part) in ("mkdf", "mkdf.exe") for part in cmd[:3])
+
+
 def is_server_running() -> bool:
     state = _read_state()
-    return state is not None and psutil.pid_exists(state[0])
+    if state is None:
+        return False
+    if _is_mkdf_server(state[0]):
+        return True
+    PID_FILE.unlink(missing_ok=True)  # stale file: the recorded process is gone or is not ours
+    return False
 
 
 def _default_port() -> int:
@@ -119,7 +140,7 @@ def start_web_server(
 def stop_web_server():
     """Stops the MKDF web server."""
     state = _read_state()
-    if state is None or not psutil.pid_exists(state[0]):
+    if state is None or not _is_mkdf_server(state[0]):
         PID_FILE.unlink(missing_ok=True)
         print("Server is not running.")
         return

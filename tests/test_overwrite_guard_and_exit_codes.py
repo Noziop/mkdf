@@ -62,7 +62,7 @@ def test_library_refuses_cwd_parents_home_root_and_symlinks(work, no_rmtree, tmp
         assert protected_reason(p), p
         with pytest.raises(UnsafeOverwriteError):
             check_replaceable(p)
-        with pytest.raises(UnsafeOverwriteError):
+        with pytest.raises(ValueError):  # UnsafeOverwriteError, or the path-safety check for '/'
             create_directory(p, overwrite=True)
     assert intact(work)
 

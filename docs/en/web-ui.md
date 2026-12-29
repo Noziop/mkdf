@@ -21,6 +21,8 @@ mkdf web status                # PID and URL
 mkdf web stop
 ```
 
+`stop` and `status` only act on a process that really is the MKDF server: a leftover PID file (crash, reboot) whose number now belongs to another program is ignored and removed, and that program is never signalled.
+
 Then open the URL printed by `start` (by default <http://localhost:9500>). The background server writes its log to `~/.config/mkdf/web.log`.
 
 The default port comes from `web_port_start` in `~/.config/mkdf/config.json` (see [Usage](usage.md#configuration)).

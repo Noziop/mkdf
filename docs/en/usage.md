@@ -102,7 +102,7 @@ mkdf 'img/{1..3}.png'                           # numeric and letter ranges: 1..
 
 Rules of thumb:
 
-- A path ending in a file name with an extension (or a dot-file) creates a **file**; anything else creates a **directory**.
+- A path ending in a file name with an extension (or a dot-file) creates a **file**, and so do well-known files without extension (`Makefile`, `Dockerfile`, `LICENSE`, `README`, `Procfile`, `CODEOWNERS`... in any case); anything else creates a **directory**. Add a trailing `/` to force a directory.
 - Nested groups and several groups per path are supported.
 - Expansion follows bash: text before and after a group is concatenated as is, no separator is ever added (`'a/f_{1,2}.py'` gives `a/f_1.py` and `a/f_2.py`).
 - **Nothing that already exists is touched.** An existing folder or file is reported (`[SKIP] ... already exists`) and left as it is, so a pattern can be run again safely and a typo never wipes anything. The same applies to a plain path (`mkdf notes.txt`) and in the interactive mode. Add `--force` (or `-f`) to really replace what exists: files are emptied and **existing folders are deleted with their content**, then recreated.
