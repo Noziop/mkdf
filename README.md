@@ -49,6 +49,7 @@ More options (pip in a venv, from source): [installation guide](https://github.c
 ```bash
 mkdf                    # interactive menu, follow the prompts
 mkdf create             # guided creation
+mkdf web                # web interface in your browser (mkdf web stop to stop it)
 mkdf --help
 ```
 
@@ -84,6 +85,8 @@ mkdf 'api/{models,routes}/{user,order}.py'      # quote it: mkdf expands it itse
 tree my-app
 ```
 
+Nothing that already exists is overwritten: an existing folder or file is reported (`[SKIP]`) and left untouched, so a pattern can be run again safely. Add `--force` (or `-f`) to replace it on purpose (an existing folder is then deleted with its content).
+
 ### Single templates
 
 ```bash
@@ -109,15 +112,15 @@ Details, ports and wiring rules: [Docker stacks](https://github.com/Noziop/mkdf/
 
 ---
 
-## Status (v0.2.x)
+## Status (v0.4.x)
 
-- **Tested for real** (`docker compose up`, HTTP checks): FastAPI, Flask, Django, Express, Go Fiber and Symfony backends; React, Vue, Next.js, Nuxt, Angular and Svelte frontends; PostgreSQL, MySQL/MariaDB and MongoDB; Traefik, Prometheus, Grafana, Loki.
+- **Tested for real** (`docker compose up`, HTTP checks): FastAPI, Flask, Django, Express, Go Fiber, Symfony and Laravel backends; React, Vue, Next.js, Nuxt, Angular and Svelte frontends; PostgreSQL, MySQL/MariaDB and MongoDB; Traefik, Prometheus, Grafana, Loki. The generated pages were also checked in a real browser (headless Chromium).
 - **Tested on every commit** (CI): a matrix of 66 stack combinations goes through `docker compose config`, plus unit and end-to-end tests of the CLI and the web API.
 - **Known limits**:
   - `laravel` is a minimal Laravel 12 app on PHP's built-in server (PostgreSQL, MySQL, MariaDB, MongoDB).
   - The generated apps are development setups: placeholder secrets, database ports published on the host. Do not deploy them as is.
   - The web UI is in beta (CLI first): see [Web UI](https://github.com/Noziop/mkdf/blob/main/docs/en/web-ui.md).
-  - Not verified yet: the frontend `fetch` in a real browser, and database queries from the generated apps.
+  - Not verified yet: database queries from the generated apps (checked for Laravel only).
 - **Next**: safer defaults (random secrets), plugin system. PRs welcome.
 
 ---
