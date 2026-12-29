@@ -33,3 +33,6 @@ def start_interactive_mode(banner_callback=None):
         elif choice == '0':
             print("Exiting MKDF Interactive Mode. Thank you for using MKDF! Goodbye!")
             break
+        else:
+            print(f"Invalid choice: '{choice}'. Enter a number from the menu.")
+            time.sleep(1.5)

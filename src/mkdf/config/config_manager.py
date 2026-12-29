@@ -1,4 +1,5 @@
 import json
+import sys
 from pathlib import Path
 import logging
 import os
@@ -24,8 +25,7 @@ class ConfigManager:
             "default_project_path": str(Path.home() / "projects"),
             "templates_dir": str(CONFIG_DIR / "templates"),
             "web_port_start": 9500,
-            "enable_logging": True,
-            "log_level": "INFO",
+            "console_log_level": "WARNING",
             "author_name": "Your Name",
             "author_email": "your.email@example.com",
             "preferred_templates": {
@@ -40,9 +40,20 @@ class ConfigManager:
             return {}
         try:
             with open(CONFIG_FILE, 'r') as f:
-                return json.load(f)
-        except json.JSONDecodeError as e:
-            logging.error(f"Error decoding config.json: {e}")
+                data = json.load(f)
+            if not isinstance(data, dict):
+                raise ValueError("the top level must be a JSON object")
+            return data
+        except (json.JSONDecodeError, ValueError) as e:
+            # keep the user's file instead of silently overwriting it at the next save
+            bad = CONFIG_FILE.with_name(CONFIG_FILE.name + ".bad")
+            try:
+                CONFIG_FILE.replace(bad)
+                where = f"moved to {bad}"
+            except OSError:
+                where = "left in place"
+            print(f"mkdf: {CONFIG_FILE} is not a valid configuration ({e}); {where}, defaults are used.",
+                  file=sys.stderr)
             return {}
 
     def get(self, key: str, default: Optional[Any] = None) -> Any:
@@ -54,9 +65,12 @@ class ConfigManager:
 
     def _save_user_config(self) -> None:
         CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+        # only what differs from the defaults: a default changed in a later version must still apply
+        defaults = self._load_default_config()
+        overrides = {k: v for k, v in self.config.items() if defaults.get(k, object()) != v}
         try:
             with open(CONFIG_FILE, 'w') as f:
-                json.dump(self.config, f, indent=4)
+                json.dump(overrides, f, indent=4)
         except IOError as e:
             logging.error(f"Error saving config.json: {e}")
 

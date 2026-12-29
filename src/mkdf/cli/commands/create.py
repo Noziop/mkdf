@@ -27,6 +27,10 @@ def create_command(
     org: str = None,
     git: bool = False,
 ):
+    if verbose:
+        import logging
+        logging.getLogger().setLevel(logging.INFO)  # show free ports / subnet choices
+
     # Early exit for guided mode - no need to compute ports yet
     if project_name is None:
         return guided_create_mode(force=force)
