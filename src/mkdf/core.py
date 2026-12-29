@@ -10,30 +10,40 @@ from .utils import show_error, create_with_progress # Import for error and progr
 
 config_manager = ConfigManager()
 
-def create_simple_path(path: str):
-    """Creates a simple file or directory based on the provided path."""
-    if is_file_path(path):
-        create_file(path)
-    else:
-        create_directory(path)
+def create_simple_path(path: str, overwrite: bool = False) -> bool:
+    """Create a file or a directory. Returns True when it was created, False when it already existed
+    and was left untouched. Only overwrite=True (--force) replaces what exists."""
+    try:
+        if is_file_path(path):
+            create_file(path, overwrite=overwrite)
+        else:
+            create_directory(path, overwrite=overwrite)
+    except FileExistsError:
+        return False
+    return True
 
 def create_from_pattern(pattern: str, overwrite: bool = False):
     """
     Creates a project structure from a brace expansion pattern.
+
+    Nothing that already exists is touched (it is reported and skipped) unless overwrite=True.
+    Returns (created, skipped) or None when the pattern could not be processed.
     """
+    created, skipped = [], []
     try:
         expanded_paths = brace_expand(pattern)
         with create_with_progress("Creating project structure...") as progress:
+            # a Progress needs a task before it can show anything (update() without one raised
+            # TypeError after the files were created, so every pattern ended with a red error panel)
+            progress.add_task("Creating project structure...", total=None)
             for path in expanded_paths:
-                if is_file_path(path):
-                    create_file(path, content="", overwrite=overwrite)
-                else:
-                    create_directory(path, overwrite=overwrite)
-            progress.update(description="✅ Project created successfully!")
-    except FileExistsError as e:
-        show_error(f"Failed to create from pattern: {e}", "A file or directory already exists. Use --force to overwrite.")
+                (created if create_simple_path(path, overwrite) else skipped).append(path)
     except Exception as e:
         show_error(f"Failed to create from pattern: {e}", "Please check your pattern syntax.")
+        return None
+    for path in skipped:
+        print(f"[SKIP] '{path}' already exists, left unchanged (use --force to replace it)")
+    return created, skipped
 
 def _create_from_template_recursive(base_path, template_dict, overwrite: bool = False):
     """
