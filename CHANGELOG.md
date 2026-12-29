@@ -8,6 +8,9 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+### Documentation
+- Demo GIFs in the README (CLI, guided mode, web interface), generated in Docker from versioned scripts (`docs/assets/tapes/`).
+
 ## [0.4.2] - 2026-12-29
 
 ### Documentation
