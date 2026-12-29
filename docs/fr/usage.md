@@ -91,6 +91,10 @@ mkdf 'img/{1..3}.png'                           # plages numériques et lettres 
 - Les groupes imbriqués et plusieurs groupes par chemin sont gérés.
 - L'expansion suit bash : le texte avant et après un groupe est concaténé tel quel, aucun séparateur n'est jamais ajouté (`'a/f_{1,2}.py'` donne `a/f_1.py` et `a/f_2.py`).
 
+## Rien n'est écrasé
+
+Un dossier ou un fichier qui existe déjà n'est jamais touché : il est signalé (`[SKIP] ... already exists`) et laissé tel quel, donc un motif peut être relancé sans risque et une faute de frappe n'efface rien. C'est vrai aussi pour un chemin simple (`mkdf notes.txt`) et en mode interactif. Ajoutez `--force` (ou `-f`) pour vraiment remplacer ce qui existe : les fichiers sont vidés et **les dossiers existants sont supprimés avec leur contenu**, puis recréés. Code de sortie : `0` si tout a été créé ou existait déjà, `1` si un chemin n'a pas pu être créé (par exemple un dossier système).
+
 ## Configuration
 
 Fichier optionnel `~/.config/mkdf/config.json` ; il suffit d'y mettre les clés à changer. Valeurs par défaut :

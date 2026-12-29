@@ -8,6 +8,15 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+### Fixed
+- **The CLI no longer destroys what exists.** `mkdf keep/` deleted an existing `keep` folder with everything in it, and `mkdf note.txt` emptied an existing file (the library defaults were `overwrite=True`). Existing items are now reported (`[SKIP] ... already exists`) and left untouched, in plain-path mode, pattern mode and the interactive menu; `--force`/`-f` replaces them explicitly. A pattern can be run twice safely.
+- `FileExistsError` raised by `create_file` / `create_directory` was swallowed into a generic `OSError`, so the documented behaviour (and the `except FileExistsError` in `core.py`) never worked.
+- Every successful pattern (`mkdf 'a/{b,c}'`) ended with a red "Failed to create from pattern" panel (`Progress.update()` without a task id) although the files had been created.
+- Pattern and plain-path modes exit with code 1 when a path cannot be created (they always exited 0).
+
+### Changed
+- `create_file` and `create_directory` now default to `overwrite=False`.
+
 ## [0.4.0] - 2026-12-29
 
 ### Fixed
