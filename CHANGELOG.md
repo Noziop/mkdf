@@ -8,6 +8,10 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+### Fixed
+- **`--force` could empty the folder you are in.** `mkdf create . app --force` (or `""`, `..`, `./`) deleted the current folder's content. Replacing the current folder, its parents, your home folder or `/` is now refused (symlinks resolved), in expert mode, guided mode and plain-path mode, and by the library (`create_directory`).
+- A failed creation now exits with code 1: unknown template (`mkdf create x nosuch`), unknown component, unexpected error. Guided mode no longer prints the success panel after a failure.
+
 ## [0.5.0] - 2026-12-29
 
 ### Added
