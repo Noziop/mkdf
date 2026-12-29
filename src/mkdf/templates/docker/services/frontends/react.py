@@ -26,7 +26,7 @@ class ReactService(DockerService):
         }
 
     def get_dockerfile_content(self):
-        return '''FROM node:18-alpine
+        return '''FROM node:22-alpine
 
 WORKDIR /app
 
