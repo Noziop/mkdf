@@ -113,6 +113,47 @@ def test_laravel_database_settings_reach_the_container(db, connection, host):
     assert f'DB_CONNECTION={connection}' in env and f'DB_HOST={host}' in env
 
 
+def test_laravel_mongodb_gets_extension_package_and_connection():
+    files = generate(['laravel', 'mongodb'])
+    require = json.loads(files['backend/composer.json'])['require']
+    assert require['mongodb/laravel-mongodb'].startswith('^5')
+    assert 'pecl install mongodb' in files['backend/Dockerfile']
+    assert "database.connections.mongodb" in files['backend/app/Providers/AppServiceProvider.php']
+    env = yaml.safe_load(files['docker-compose.yml'])['services']['laravel']['environment']
+    assert 'DB_CONNECTION=mongodb' in env and any(e.startswith('MONGODB_URI=mongodb://') for e in env)
+
+
+@pytest.mark.parametrize('components', [['laravel'], ['laravel', 'postgresql']])
+def test_laravel_without_mongodb_has_no_mongo_parts(components):
+    files = generate(components)
+    assert 'pecl' not in files['backend/Dockerfile']
+    assert 'mongodb/laravel-mongodb' not in files['backend/composer.json']
+
+
+def test_mongodb_container_creates_the_root_user_the_backends_log_in_with():
+    # regression: no MONGO_INITDB_* -> mongod without auth -> "Authentication failed" from every backend
+    env = yaml.safe_load(generate(['flask', 'mongodb'])['docker-compose.yml'])['services']['mongodb']['environment']
+    assert any(e.startswith('MONGO_INITDB_ROOT_USERNAME=') for e in env)
+    assert any(e.startswith('MONGO_INITDB_ROOT_PASSWORD=') for e in env)
+
+
+def test_standalone_laravel_template_is_the_bootable_skeleton():
+    from mkdf.templates.web_templates import get_laravel_template
+    files = get_laravel_template()
+    for needed in ('artisan', 'bootstrap/app.php', 'public/index.php', 'routes/api.php', 'composer.json'):
+        assert needed in files
+    assert 'YOUR_APP_KEY_HERE' not in files['.env']
+    assert 'DB_HOST' not in files['.env']  # no database selected: SQLite fallback, nothing to connect to
+
+
+@pytest.mark.parametrize('component', ['react', 'vue', 'svelte', 'angular', 'nextjs', 'nuxtjs', 'express'])
+def test_node_images_are_not_end_of_life(component):
+    # Node 18 and 20 are end-of-life; every generated image must use a supported line
+    dockerfile = DockerComposeFactory.create([component], 'demo', BASE_PORTS)[
+        'backend' if component == 'express' else 'frontend']['Dockerfile']
+    assert 'FROM node:22' in dockerfile
+
+
 def test_angular_has_a_workspace():
     files = generate(['angular'])
     for needed in ('frontend/angular.json', 'frontend/tsconfig.json', 'frontend/src/index.html'):
@@ -130,7 +171,7 @@ def test_svelte_has_an_entrypoint_and_binds_all_interfaces():
 def test_nuxt_does_not_depend_on_latest():
     package = json.loads(generate(['nuxtjs'])['frontend/package.json'])
     assert 'latest' not in str(package)
-    assert 'node:20' in DockerComposeFactory.create(['nuxtjs'], 'demo', BASE_PORTS)['frontend']['Dockerfile']
+    assert 'node:22' in DockerComposeFactory.create(['nuxtjs'], 'demo', BASE_PORTS)['frontend']['Dockerfile']
 
 
 def test_grafana_datasources_is_valid_yaml():
