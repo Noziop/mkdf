@@ -12,7 +12,7 @@ import typer
 
 from mkdf.utils import find_free_port
 
-web = typer.Typer()
+web = typer.Typer(invoke_without_command=True)
 
 PID_FILE = Path.home() / ".config" / "mkdf" / "web.pid"
 APP = "mkdf.web.server:app"
@@ -54,6 +54,17 @@ def _wait_for_port(port: int, timeout: float = 15.0) -> bool:
                 return True
         time.sleep(0.3)
     return False
+
+
+@web.callback()
+def web_default(
+    ctx: typer.Context,
+    port: int = typer.Option(None, "--port", "-p", help="Port to listen on (same as `mkdf web start`)"),
+    detach: bool = typer.Option(True, "--detach/--no-detach", help="Run in the background (default) or in this terminal"),
+):
+    """Launch the web interface. Without a command, `mkdf web` starts the server (like `mkdf web start`)."""
+    if ctx.invoked_subcommand is None:
+        start_web_server(port=port, detach=detach)
 
 
 @web.command("start")
