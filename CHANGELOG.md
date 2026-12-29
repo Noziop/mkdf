@@ -8,6 +8,8 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-29
+
 ### Fixed
 - The "Location" and `cd` line of the success panel after a pattern was wrong when the pattern started with braces or `..` (`cd .../{x,y}`); it now shows the deepest folder containing everything created.
 - `--verbose` did nothing; it now shows the internal details (free ports, subnet).
@@ -216,7 +218,8 @@ See [docs/changelog-legacy/CHANGELOG_0.1.1.txt](docs/changelog-legacy/CHANGELOG_
 ## C version (legacy)
 Frozen at tag `v1.0.0-c`.
 
-[Unreleased]: https://github.com/Noziop/mkdf/compare/v0.5.2...HEAD
+[Unreleased]: https://github.com/Noziop/mkdf/compare/v0.5.3...HEAD
+[0.5.3]: https://github.com/Noziop/mkdf/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/Noziop/mkdf/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/Noziop/mkdf/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/Noziop/mkdf/compare/v0.4.4...v0.5.0
