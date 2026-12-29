@@ -32,6 +32,22 @@ def test_status_when_nothing_runs(isolated_web):
     assert "not running" in result.output
 
 
+def test_bare_web_command_starts_the_server(isolated_web, monkeypatch):
+    # regression: `mkdf web` alone printed "Missing command" although the help said it launches the interface
+    seen = {}
+    monkeypatch.setattr(web_cmd, "start_web_server", lambda port=None, detach=True: seen.update(port=port, detach=detach))
+    result = runner.invoke(app, ["web", "--port", "9611", "--no-detach"])
+    assert result.exit_code == 0, result.output
+    assert seen == {"port": 9611, "detach": False}
+    assert "Missing command" not in result.output
+
+
+def test_web_subcommands_still_work_after_the_default(isolated_web, monkeypatch):
+    monkeypatch.setattr(web_cmd, "start_web_server", lambda **k: pytest.fail("a subcommand must not start the server"))
+    result = runner.invoke(app, ["web", "status"])
+    assert result.exit_code == 0 and "not running" in result.output
+
+
 def test_start_status_stop_cycle(isolated_web):
     from mkdf.utils import find_free_port
 

@@ -115,6 +115,15 @@ def test_php_vendor_survives_the_bind_mount(backend, vendor):
     assert vendor in compose['services'][backend]['volumes']
 
 
+def test_react_hot_reload_socket_uses_the_port_the_browser_uses():
+    # regression: the dev server opened ws://localhost:3000/ws, refused as soon as the host port differs
+    _, compose = build(['fastapi', 'react'], backend=8800, frontend=3300)
+    assert 'WDS_SOCKET_PORT=3300' in compose['services']['react']['environment']
+    _, routed = build(['fastapi', 'react', 'traefik'], **TRAEFIK_PORTS)
+    port = routed['services']['traefik']['ports'][0].split(':')[0]
+    assert f'WDS_SOCKET_PORT={port}' in routed['services']['react']['environment']
+
+
 # ----- frontend <-> backend wiring -------------------------------------------------------------
 
 FRONTENDS = ['react', 'vue', 'svelte', 'nextjs', 'nuxtjs', 'angular']

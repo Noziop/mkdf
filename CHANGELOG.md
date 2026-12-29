@@ -8,6 +8,14 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+### Fixed
+- `mkdf web` without a sub-command now starts the web interface (like `mkdf web start`; `--port` and `--no-detach` work too). It used to fail with "Missing command" although the help announced it.
+- React stacks: the dev server's hot-reload WebSocket now uses the port the browser really uses (`WDS_SOCKET_PORT`: the published port, or the Traefik one when routed). It used to try the container's own port 3000 and fail, so the page never reloaded on changes. Checked in a real browser, with and without Traefik: no console error.
+- `mkdf --help`: the examples were glued together in one paragraph; they are now one per line, and `mkdf web` is described correctly.
+
+### Tested
+- Real browser (headless Chromium): every frontend (react, vue, svelte, angular, nextjs, nuxtjs) with FastAPI, Vue with every other backend (django, flask, express, gofiber, laravel, symfony), and React + FastAPI + Traefik all load and display `API status: ok`, with no failed request (so CORS works in a browser).
+
 ## [0.3.0] - 2026-12-29
 
 ### Changed

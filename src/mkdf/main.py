@@ -4,7 +4,7 @@ from .cli.parsers.main_parser import app
 from .cli.commands.web import web
 from .cli.ui.panels import print_success_confirmation
 
-app.add_typer(web, name="web", help="Launch the web interface for MKDF")
+app.add_typer(web, name="web", help="Launch the web interface for MKDF (no command = start)")
 
 def is_brace_pattern(arg):
     return "{" in arg and "}" in arg

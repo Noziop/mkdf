@@ -8,13 +8,14 @@ from ..commands.interactive import interactive_command
 app = typer.Typer(
     name="mkdf",
     help="MKDF - Professional project structure creator.",
+    # one paragraph per example: the help renderer re-wraps single newlines into one paragraph
     epilog=(
-        "Examples:\n"
-        "  mkdf myapp/{src/,docs/readme.md}      # Direct structure creation (no command)\n"
-        "  mkdf create myapp fastapi             # Create from template\n"
-        "  mkdf web                              # Launch web interface\n"
-        "  mkdf -i                               # Interactive mode\n"
-        "\nNote: COMMAND is optional. If omitted, you can use patterns or interactive mode."
+        "Examples:\n\n"
+        "mkdf myapp/{src/,docs/readme.md}   # direct structure creation\n\n"
+        "mkdf create myapp fastapi          # create from a template\n\n"
+        "mkdf web                           # start the web interface (web stop|status)\n\n"
+        "mkdf -i                            # interactive mode\n\n"
+        "COMMAND is optional: without it you can use patterns or interactive mode."
     ),
     add_completion=False,
     invoke_without_command=True,
