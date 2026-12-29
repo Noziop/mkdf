@@ -28,7 +28,7 @@ def _expand_range(s: str) -> list[str]:
     
     return [s] # Not a recognized range
 
-def brace_expand(pattern: str) -> list[str]:
+def _expand(pattern: str) -> list[str]:
     """
     Correctly expand brace patterns, including nested and multiple groups.
     'myproject/{src,docs,tests}' should return:
@@ -78,14 +78,14 @@ def brace_expand(pattern: str) -> list[str]:
 
     results = []
     # Recursively expand the suffix first
-    expanded_suffix = brace_expand(suffix)
+    expanded_suffix = _expand(suffix)
     
     for option in options:
         # Expand ranges within each option before further recursion
         range_expanded_options = _expand_range(option)
         for r_option in range_expanded_options:
             # Recursively expand each option
-            expanded_option_recursive = brace_expand(r_option)
+            expanded_option_recursive = _expand(r_option)
             for o in expanded_option_recursive:
                 for s in expanded_suffix:
                     # Plain concatenation, like bash: no separator is ever invented.
@@ -93,3 +93,27 @@ def brace_expand(pattern: str) -> list[str]:
                     results.append(combined)
 
     return sorted(list(set(results)))
+
+
+def validate_braces(pattern: str) -> None:
+    """Raise ValueError for unbalanced braces, instead of silently creating a partial result."""
+    depth = 0
+    for ch in pattern:
+        if ch == '{':
+            depth += 1
+        elif ch == '}':
+            depth -= 1
+            if depth < 0:
+                raise ValueError(f"Unbalanced braces in '{pattern}': a '}}' has no matching '{{'. "
+                                 "Literal braces in names are not supported.")
+    if depth != 0:
+        raise ValueError(f"Unbalanced braces in '{pattern}': a '{{' is never closed.")
+
+
+def brace_expand(pattern: str) -> list[str]:
+    """Expand a brace pattern like bash does ('p/{a,b}/{1..3}.txt'); see _expand.
+
+    Unbalanced braces raise ValueError (they used to create a partial structure silently).
+    """
+    validate_braces(pattern)
+    return _expand(pattern)

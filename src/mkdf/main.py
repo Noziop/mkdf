@@ -7,7 +7,7 @@ from .cli.ui.panels import print_success_confirmation
 app.add_typer(web, name="web", help="Launch the web interface for MKDF (no command = start)")
 
 def is_brace_pattern(arg):
-    return "{" in arg and "}" in arg
+    return "{" in arg or "}" in arg
 
 def is_path(arg):
     # On considère tout ce qui ressemble à un chemin comme un path (pas une commande)

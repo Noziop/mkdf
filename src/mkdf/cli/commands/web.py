@@ -59,7 +59,7 @@ def _wait_for_port(port: int, timeout: float = 15.0) -> bool:
 @web.callback()
 def web_default(
     ctx: typer.Context,
-    port: int = typer.Option(None, "--port", "-p", help="Port to listen on (same as `mkdf web start`)"),
+    port: int = typer.Option(None, "--port", "-p", min=1024, max=65535, help="Port to listen on (same as `mkdf web start`)"),
     detach: bool = typer.Option(True, "--detach/--no-detach", help="Run in the background (default) or in this terminal"),
 ):
     """Launch the web interface. Without a command, `mkdf web` starts the server (like `mkdf web start`)."""
@@ -69,7 +69,7 @@ def web_default(
 
 @web.command("start")
 def start_web_server(
-    port: int = typer.Option(None, "--port", "-p", help="Port to listen on (first free port from there; default from config, 9500)"),
+    port: int = typer.Option(None, "--port", "-p", min=1024, max=65535, help="Port to listen on (first free port from there; default from config, 9500)"),
     detach: bool = typer.Option(True, "--detach/--no-detach", help="Run in the background (default) or in this terminal"),
 ):
     """Start the MKDF web interface (pages and API)."""
