@@ -53,6 +53,18 @@ mkdf web                # interface web dans le navigateur (mkdf web stop pour l
 mkdf --help
 ```
 
+**En une ligne** (expansion d'accolades, puis une stack Docker) :
+
+![MKDF en ligne de commande](https://raw.githubusercontent.com/Noziop/mkdf/main/docs/assets/cli.gif)
+
+**Mode guidé** (`mkdf create`) :
+
+![MKDF en mode guidé](https://raw.githubusercontent.com/Noziop/mkdf/main/docs/assets/guided.gif)
+
+**Interface web** (`mkdf web`) :
+
+![MKDF interface web](https://raw.githubusercontent.com/Noziop/mkdf/main/docs/assets/web.gif)
+
 ### Une stack complète en une ligne
 
 ```bash
