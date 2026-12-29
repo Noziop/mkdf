@@ -8,6 +8,11 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-29
+
+### Documentation
+- Full audit of the docs (EN + FR): status now v0.4.x, Laravel and real-browser verification, `mkdf web` in the quick start, no-overwrite / `--force` note, Node 22, React hot reload, pip cache tip for upgrades, history in `web.db`, standalone Laravel template, squash-merge workflow, complete test table, compare links for 0.2.6 to 0.4.1.
+
 ## [0.4.1] - 2026-12-29
 
 ### Fixed
@@ -164,7 +169,8 @@ See [docs/changelog-legacy/CHANGELOG_0.1.1.txt](docs/changelog-legacy/CHANGELOG_
 ## C version (legacy)
 Frozen at tag `v1.0.0-c`.
 
-[Unreleased]: https://github.com/Noziop/mkdf/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/Noziop/mkdf/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/Noziop/mkdf/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/Noziop/mkdf/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/Noziop/mkdf/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/Noziop/mkdf/compare/v0.3.0...v0.3.1
