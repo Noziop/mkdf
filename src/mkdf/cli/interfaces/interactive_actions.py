@@ -12,7 +12,7 @@ from ..ui.tables import show_templates_table, show_docker_components_table
 from ..validators.path import get_project_path
 from ..models.ports import get_interactive_port_config
 from ..models.mappings import create_template_mapping, create_component_mapping
-from ...core import create_from_template
+from ...core import create_from_template, create_simple_path
 from .guided_creation import offer_github
 
 console = Console()
@@ -36,12 +36,9 @@ def interactive_create_from_pattern():
                 project_path = get_project_path()
                 Path(project_path).mkdir(parents=True, exist_ok=True)
 
-                for path in expanded_paths:
-                    full_path = Path(project_path) / path
-                    if is_file_path(str(full_path)):
-                        create_file(str(full_path))
-                    else:
-                        create_directory(str(full_path))
+                skipped = [path for path in expanded_paths if not create_simple_path(str(Path(project_path) / path))]
+                for path in skipped:
+                    print(f"[SKIP] '{path}' already exists, left unchanged")
                 print("Project structure created successfully!")
                 print("\n✨ Project created successfully! ✨")
                 print(" You can now navigate to the project directory to start coding!")
