@@ -8,6 +8,9 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+### Changed
+- The CLI no longer prints `INFO - Found free port: …` lines when creating a Docker stack. Only warnings and errors are shown; set `MKDF_LOG_LEVEL=INFO` (or `DEBUG`) to see the details.
+
 ### Documentation
 - Demo GIFs in the README (CLI, guided mode, web interface), generated in Docker from versioned scripts (`docs/assets/tapes/`).
 

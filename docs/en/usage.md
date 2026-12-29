@@ -97,6 +97,8 @@ Rules of thumb:
 
 ## Configuration
 
+MKDF only prints warnings and errors. To see the internal details (free ports found, Docker subnet), set `MKDF_LOG_LEVEL=INFO` (or `DEBUG`) in the environment.
+
 Optional file `~/.config/mkdf/config.json`; it only needs the keys you want to change. Defaults:
 
 | Key | Default | Meaning |
