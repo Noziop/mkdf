@@ -158,14 +158,98 @@ def test_existing_gitignore_is_kept(fake_gh, tmp_path):
     assert (project / ".gitignore").read_text() == "custom\n"
 
 
-def test_guided_offer_without_gh_only_prints_install_hint(monkeypatch, capsys):
+def test_guided_offer_without_gh_prints_install_hint_and_never_asks_about_github(monkeypatch, capsys):
     from mkdf.cli.interfaces import guided_creation as g
 
+    asked = []
     monkeypatch.setattr(gh_mod, "gh_available", lambda: False)
-    monkeypatch.setattr(g.typer, "confirm", lambda *a, **k: pytest.fail("must not ask when gh is missing"))
+    monkeypatch.setattr(g.typer, "confirm", lambda q, **k: asked.append(q) or False)
     monkeypatch.setattr(gh_mod, "install_hint", lambda: "HINT-CMD")
     g.offer_github("p", "/tmp/p")
     assert "HINT-CMD" in capsys.readouterr().out
+    assert not any("GitHub" in q for q in asked)
+
+
+# ---- --git: local repository only (no gh, no GitHub) ----
+
+def test_create_with_git_makes_a_local_repo_without_gh(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(gh_mod, "gh_available", lambda: pytest.fail("--git must not need gh"))
+    for k, v in {"GIT_AUTHOR_NAME": "T", "GIT_AUTHOR_EMAIL": "t@example.com",
+                 "GIT_COMMITTER_NAME": "T", "GIT_COMMITTER_EMAIL": "t@example.com"}.items():
+        monkeypatch.setenv(k, v)
+    result = runner.invoke(app, ["create", "shop", "docker", "fastapi", "postgresql", "--git"])
+    assert result.exit_code == 0, result.output
+    project = tmp_path / "shop"
+    assert git(project, "rev-parse", "--abbrev-ref", "HEAD") == "main"
+    assert git(project, "log", "--format=%s") == gh_mod.INITIAL_COMMIT_MESSAGE
+    tracked = git(project, "ls-files").splitlines()
+    assert "docker-compose.yml" in tracked and ".gitignore" in tracked
+    assert ".env" not in tracked and ".env.example" in tracked
+
+
+def test_git_on_an_existing_repo_fails_cleanly_and_keeps_history(tmp_path, monkeypatch):
+    for k, v in {"GIT_AUTHOR_NAME": "T", "GIT_AUTHOR_EMAIL": "t@example.com",
+                 "GIT_COMMITTER_NAME": "T", "GIT_COMMITTER_EMAIL": "t@example.com"}.items():
+        monkeypatch.setenv(k, v)
+    (tmp_path / "mine.txt").write_text("x")
+    gh_mod.init_repository(str(tmp_path))
+    assert len(git(tmp_path, "log", "--format=%s").splitlines()) == 1
+    with pytest.raises(gh_mod.GithubError, match="already a git repository"):
+        gh_mod.init_repository(str(tmp_path))
+    assert gh_mod.init_and_report(str(tmp_path)) is False
+    assert len(git(tmp_path, "log", "--format=%s").splitlines()) == 1
+
+
+def test_git_without_git_installed(tmp_path, monkeypatch):
+    monkeypatch.setattr(gh_mod.shutil, "which", lambda name: None)
+    with pytest.raises(gh_mod.GithubError, match="git is not installed"):
+        gh_mod.init_repository(str(tmp_path))
+
+
+def test_github_flag_does_not_also_run_plain_git_init(tmp_path, fake_gh):
+    result = runner.invoke(app, ["create", "shop", "docker", "fastapi", "--github", "--git"])
+    assert result.exit_code == 0, result.output
+    assert len(git(tmp_path / "shop", "log", "--format=%s").splitlines()) == 1
+    assert any(c.startswith("repo create") for c in calls(fake_gh))
+
+
+def test_guided_offers_local_git_when_gh_is_missing(monkeypatch, tmp_path):
+    from mkdf.cli.interfaces import guided_creation as g
+
+    done = []
+    monkeypatch.setattr(gh_mod, "gh_available", lambda: False)
+    monkeypatch.setattr(gh_mod, "install_hint", lambda: "HINT")
+    monkeypatch.setattr(gh_mod, "init_and_report", lambda path: done.append(path) or True)
+    monkeypatch.setattr(g.typer, "confirm", lambda *a, **k: True)
+    g.offer_github("p", str(tmp_path))
+    assert done == [str(tmp_path)]
+
+
+def test_guided_offers_local_git_after_declining_github(monkeypatch, tmp_path):
+    from mkdf.cli.interfaces import guided_creation as g
+
+    answers = iter([False, True])  # GitHub? no. Local git? yes.
+    done = []
+    monkeypatch.setattr(gh_mod, "gh_available", lambda: True)
+    monkeypatch.setattr(gh_mod, "publish_and_report", lambda *a, **k: pytest.fail("declined"))
+    monkeypatch.setattr(gh_mod, "init_and_report", lambda path: done.append(path) or True)
+    monkeypatch.setattr(g.typer, "confirm", lambda *a, **k: next(answers))
+    g.offer_github("p", str(tmp_path))
+    assert done == [str(tmp_path)]
+
+
+def test_guided_does_not_offer_git_when_github_was_chosen(monkeypatch, tmp_path):
+    from mkdf.cli.interfaces import guided_creation as g
+
+    monkeypatch.setattr(gh_mod, "gh_available", lambda: True)
+    monkeypatch.setattr(gh_mod, "gh_authenticated", lambda cwd=None: True)
+    monkeypatch.setattr(gh_mod, "publish_and_report", lambda *a, **k: True)
+    monkeypatch.setattr(gh_mod, "init_and_report", lambda *a: pytest.fail("GitHub flow already inits the repo"))
+    answers = iter([True, False])
+    monkeypatch.setattr(g.typer, "confirm", lambda *a, **k: next(answers))
+    monkeypatch.setattr(g.typer, "prompt", lambda *a, **k: "")
+    g.offer_github("p", str(tmp_path))
 
 
 @pytest.mark.parametrize("answers,expected_public", [([True, False], False), ([True, True], True)])

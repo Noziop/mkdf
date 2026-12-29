@@ -15,6 +15,16 @@ from ...templates.template_factory import TEMPLATE_CATEGORIES
 
 console = Console()
 
+def offer_local_git(full_path: str):
+    """Offer a local git repository (an undo point while coding); asked when no GitHub repository is created."""
+    from ... import github as gh
+
+    if (Path(full_path) / ".git").exists():
+        return
+    if typer.confirm("Initialise a local git repository (to be able to go back while you code)?", default=True):
+        gh.init_and_report(full_path)
+
+
 def offer_github(project_name: str, full_path: str):
     """Offer to publish the new project on GitHub.
 
@@ -26,8 +36,10 @@ def offer_github(project_name: str, full_path: str):
     print()
     if not gh.gh_available():
         console.print(f"[dim]🐙 To publish projects on GitHub, install the GitHub CLI: {gh.install_hint()}[/dim]")
+        offer_local_git(full_path)
         return
     if not typer.confirm("Create a GitHub repository for this project?", default=False):
+        offer_local_git(full_path)
         return
     if not gh.gh_authenticated():
         console.print("You are not logged in to GitHub.", style="yellow")

@@ -25,6 +25,7 @@ def create_command(
     github: bool = False,
     public: bool = False,
     org: str = None,
+    git: bool = False,
 ):
     # Early exit for guided mode - no need to compute ports yet
     if project_name is None:
@@ -129,4 +130,5 @@ def create_command(
         github=github,
         public=public,
         org=org,
+        git=git,
     )

@@ -49,6 +49,7 @@ def create(
     traefik_port: int = typer.Option(None, "--traefik-port", help="Traefik HTTP port"),
     traefik_https_port: int = typer.Option(None, "--traefik-https-port", help="Traefik HTTPS port"),
     traefik_dashboard_port: int = typer.Option(None, "--traefik-dashboard-port", help="Traefik dashboard port"),
+    git: bool = typer.Option(False, "--git", help="Initialise a local git repository with an initial commit (no GitHub; implied by --github)"),
     github: bool = typer.Option(False, "--github", help="Create a GitHub repository for the project (needs git and gh; private unless --public)"),
     public: bool = typer.Option(False, "--public", help="With --github: make the repository public"),
     org: str = typer.Option(None, "--org", help="Create the GitHub repository in this organisation (implies --github)"),
@@ -78,6 +79,7 @@ def create(
         traefik_https_port,
         traefik_dashboard_port,
         github=github,
+        git=git,
         public=public,
         org=org,
     )

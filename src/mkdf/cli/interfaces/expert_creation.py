@@ -29,6 +29,7 @@ def expert_create_mode(
     github: bool = False,
     org: str = None,
     public: bool = False,
+    git: bool = False,
 ):
     # Si components est None :
     if components is None:
@@ -77,4 +78,8 @@ def expert_create_mode(
         if github or org:
             from ...github import publish_and_report
             if not publish_and_report(full_path, project_name, public, org):
+                raise typer.Exit(code=1)
+        elif git:
+            from ...github import init_and_report
+            if not init_and_report(full_path):
                 raise typer.Exit(code=1)
