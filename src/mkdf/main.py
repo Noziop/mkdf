@@ -14,8 +14,30 @@ def is_path(arg):
     from .fs.path_analyzer import is_known_filename
     return "/" in arg or "." in arg or is_known_filename(arg)
 
+def _common_location(paths):
+    """Deepest folder that contains everything that was created (what the user should `cd` into)."""
+    absolute = [os.path.abspath(os.path.expanduser(p)) for p in paths]
+    try:
+        common = os.path.commonpath(absolute)
+    except ValueError:  # different drives
+        return os.getcwd()
+    return os.path.dirname(common) if os.path.isfile(common) else common
+
+
+def _apply_configured_log_level():
+    """MKDF_LOG_LEVEL wins; otherwise the level chosen in the settings menu; otherwise warnings only."""
+    import logging
+    if os.environ.get("MKDF_LOG_LEVEL"):
+        return
+    from .config.config_manager import ConfigManager
+    level = str(ConfigManager().get("console_log_level", "WARNING")).upper()
+    if level in ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"):
+        logging.getLogger().setLevel(level)
+
+
 def main():
     """Main entry point for the mkdf CLI application."""
+    _apply_configured_log_level()
     args = [a for a in sys.argv[1:] if not a.startswith("-")]
 
     if not args:
@@ -43,7 +65,7 @@ def main():
     def finish(success):
         if success and created:
             project_name = "file structure"
-            project_path = os.path.abspath(args[0].split("/")[0]) if args else os.getcwd()
+            project_path = _common_location(created)
             print_success_confirmation(project_name, project_path, template_type="custom")
         elif success:
             print("Nothing to do: everything already exists.")
@@ -67,7 +89,7 @@ def main():
         finish(success)
 
     # Simple path mode
-    known_commands = {"create", "interactive", "web", "help"}
+    known_commands = {"create", "web"}
     if all(is_path(a) for a in args) and args[0] not in known_commands:
         success = True
         for arg in args:
