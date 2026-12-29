@@ -42,7 +42,7 @@ Le mot `docker` après le nom du projet active le mode stack ; les mots suivants
 | Option | Sens |
 |---|---|
 | `-f`, `--force` | Écrase un dossier de projet existant **(son contenu est supprimé)** sans demander |
-| `-v`, `--verbose` | Sortie détaillée |
+| `-v`, `--verbose` | Affiche les détails internes (ports libres et sous-réseau trouvés) ; équivaut à `MKDF_LOG_LEVEL=INFO` pour cette exécution |
 | `--backend-port N` | Port hôte du backend |
 | `--frontend-port N` | Port hôte du frontend |
 | `--db-port N` | Port hôte de la base de données |
@@ -123,7 +123,9 @@ Fichier optionnel `~/.config/mkdf/config.json` ; il suffit d'y mettre les clés 
 | `default_project_path` | `~/projects` | Où le mode guidé propose de créer les projets |
 | `preferred_templates` | `{"backend": "fastapi", "frontend": "vue", "fullstack": "nextjs"}` | Utilisé par `mkdf create NOM preferred` |
 | `web_port_start` | `9500` | Premier port essayé par l'interface web |
-| `enable_logging`, `log_level` | `true`, `"INFO"` | Journalisation |
+| `console_log_level` | `"WARNING"` | Niveau de log affiché dans le terminal (menu des réglages, option 7). `MKDF_LOG_LEVEL` et `--verbose` sont prioritaires |
+
+Le fichier ne garde que les valeurs différentes des valeurs par défaut. S'il n'est pas du JSON valide, MKDF le déplace vers `config.json.bad`, vous le dit, et utilise les valeurs par défaut au lieu de l'écraser plus tard.
 
 ## Où les projets sont-ils créés ?
 

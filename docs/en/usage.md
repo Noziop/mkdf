@@ -42,7 +42,7 @@ The word `docker` after the project name switches to stack mode; the following w
 | Option | Meaning |
 |---|---|
 | `-f`, `--force` | Overwrite an existing project directory **(its content is deleted)** without asking |
-| `-v`, `--verbose` | Verbose output |
+| `-v`, `--verbose` | Show internal details (free ports and subnet found); same as `MKDF_LOG_LEVEL=INFO` for this run |
 | `--backend-port N` | Host port of the backend |
 | `--frontend-port N` | Host port of the frontend |
 | `--db-port N` | Host port of the database |
@@ -121,7 +121,9 @@ Optional file `~/.config/mkdf/config.json`; it only needs the keys you want to c
 | `default_project_path` | `~/projects` | Where guided mode proposes to create projects |
 | `preferred_templates` | `{"backend": "fastapi", "frontend": "vue", "fullstack": "nextjs"}` | Used by `mkdf create NAME preferred` |
 | `web_port_start` | `9500` | First port tried by the web UI |
-| `enable_logging`, `log_level` | `true`, `"INFO"` | Logging |
+| `console_log_level` | `"WARNING"` | Log level printed in the terminal (settings menu, option 7). `MKDF_LOG_LEVEL` and `--verbose` take priority |
+
+The file only keeps the values that differ from the defaults. If it is not valid JSON, MKDF moves it to `config.json.bad`, tells you, and uses the defaults instead of overwriting it later.
 
 ## Where are projects created?
 

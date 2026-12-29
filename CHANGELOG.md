@@ -8,6 +8,19 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+### Fixed
+- The "Location" and `cd` line of the success panel after a pattern was wrong when the pattern started with braces or `..` (`cd .../{x,y}`); it now shows the deepest folder containing everything created.
+- `--verbose` did nothing; it now shows the internal details (free ports, subnet).
+- A configuration file that is not valid JSON is moved to `config.json.bad` with a message, instead of being silently ignored and then overwritten by the next setting. A JSON value that is not an object is handled the same way.
+- The settings menu no longer writes every default into `config.json`: only values that differ from the defaults are saved, so a default changed in a later version still applies.
+- The main menu says so when the choice is invalid instead of redrawing silently.
+
+### Changed
+- Settings menu option 7 is now "Set log level" (config key `console_log_level`, default `WARNING`); the old `enable_logging` / `log_level` keys were never read.
+
+### Removed
+- `help` and `interactive` from the internal list of known commands (neither exists), and a second copy of several functions in the interactive menu code.
+
 ## [0.5.2] - 2026-12-29
 
 ### Fixed
