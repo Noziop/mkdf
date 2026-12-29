@@ -21,6 +21,22 @@ app = typer.Typer(
     invoke_without_command=True,
 )
 
+def _check_subnet(value: Optional[str]) -> Optional[str]:
+    """--subnet must be an IPv4 network such as 172.20.0.0/16 (it goes into docker-compose.yml as is)."""
+    if value is None:
+        return value
+    import ipaddress
+    if '/' not in value:
+        raise typer.BadParameter(f"'{value}' has no prefix length. Example: 172.20.0.0/16")
+    try:
+        net = ipaddress.ip_network(value, strict=True)
+    except ValueError as e:
+        raise typer.BadParameter(f"'{value}' is not a valid network ({e}). Example: 172.20.0.0/16")
+    if net.version != 4:
+        raise typer.BadParameter("only IPv4 subnets are supported. Example: 172.20.0.0/16")
+    return str(net)
+
+
 def _version_callback(value: bool):
     if value:
         try:
@@ -39,16 +55,16 @@ def create(
         False, "--force", "-f", help="Force overwrite existing files"
     ),
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Verbose output"),
-    backend_port: int = typer.Option(None, "--backend-port", help="Backend service port"),
-    frontend_port: int = typer.Option(None, "--frontend-port", help="Frontend service port"),
-    db_port: int = typer.Option(None, "--db-port", help="Database port (auto-detect if not specified)"),
-    redis_port: int = typer.Option(None, "--redis-port", help="Redis port"),
-    subnet: str = typer.Option(None, "--subnet", help="Docker network subnet"),
-    prometheus_port: int = typer.Option(None, "--prometheus-port", help="Prometheus port"),
-    grafana_port: int = typer.Option(None, "--grafana-port", help="Grafana port"),
-    traefik_port: int = typer.Option(None, "--traefik-port", help="Traefik HTTP port"),
-    traefik_https_port: int = typer.Option(None, "--traefik-https-port", help="Traefik HTTPS port"),
-    traefik_dashboard_port: int = typer.Option(None, "--traefik-dashboard-port", help="Traefik dashboard port"),
+    backend_port: int = typer.Option(None, "--backend-port", min=1024, max=65535, help="Backend service port"),
+    frontend_port: int = typer.Option(None, "--frontend-port", min=1024, max=65535, help="Frontend service port"),
+    db_port: int = typer.Option(None, "--db-port", min=1024, max=65535, help="Database port (auto-detect if not specified)"),
+    redis_port: int = typer.Option(None, "--redis-port", min=1024, max=65535, help="Redis port"),
+    subnet: str = typer.Option(None, "--subnet", callback=_check_subnet, help="Docker network subnet, e.g. 172.20.0.0/16 (a free one is chosen if omitted)"),
+    prometheus_port: int = typer.Option(None, "--prometheus-port", min=1024, max=65535, help="Prometheus port"),
+    grafana_port: int = typer.Option(None, "--grafana-port", min=1024, max=65535, help="Grafana port"),
+    traefik_port: int = typer.Option(None, "--traefik-port", min=1024, max=65535, help="Traefik HTTP port"),
+    traefik_https_port: int = typer.Option(None, "--traefik-https-port", min=1024, max=65535, help="Traefik HTTPS port"),
+    traefik_dashboard_port: int = typer.Option(None, "--traefik-dashboard-port", min=1024, max=65535, help="Traefik dashboard port"),
     git: bool = typer.Option(False, "--git", help="Initialise a local git repository with an initial commit (no GitHub; implied by --github)"),
     github: bool = typer.Option(False, "--github", help="Create a GitHub repository for the project (needs git and gh; private unless --public)"),
     public: bool = typer.Option(False, "--public", help="With --github: make the repository public"),

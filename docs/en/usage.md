@@ -55,6 +55,8 @@ The word `docker` after the project name switches to stack mode; the following w
 | `--public` | With `--github`: public repository (private by default) |
 | `--org NAME` | Create the repository in the GitHub organisation `NAME` instead of your account (implies `--github`) |
 
+Port options accept 1024 to 65535 and `--subnet` an IPv4 network with its prefix (`172.20.0.0/16`); anything else is refused before anything is created (exit code 2). A Docker stack needs at least one component. Unbalanced braces in a pattern (`mkdf 'a/{b,c'`) are an error, not a partial creation.
+
 A port you give is used if it is free; otherwise MKDF takes the next free one. If the project directory already exists and you did not pass `--force`, MKDF asks for confirmation twice before deleting it.
 
 ## A local git repository

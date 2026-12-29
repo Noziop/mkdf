@@ -50,8 +50,9 @@ class DockerComposeFactory:
         port_config: Optional[PortConfig] = None
     ) -> ProjectStructure:
         """Generate Docker template with configurable ports and subnet."""
-        if components is None:
-            components = []
+        if not components:
+            raise ValueError("A Docker stack needs at least one component, e.g. "
+                             "'mkdf create my-stack docker fastapi vue postgresql'.")
         # celery needs its broker: add redis instead of generating an invalid compose file
         if 'celery' in components and 'redis' not in components:
             components = list(components) + ['redis']

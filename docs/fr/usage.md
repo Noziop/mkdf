@@ -55,6 +55,8 @@ Le mot `docker` après le nom du projet active le mode stack ; les mots suivants
 | `--public` | Avec `--github` : dépôt public (privé par défaut) |
 | `--org NOM` | Crée le dépôt dans l'organisation GitHub `NOM` au lieu de votre compte (implique `--github`) |
 
+Les options de port acceptent de 1024 à 65535 et `--subnet` un réseau IPv4 avec son préfixe (`172.20.0.0/16`) ; le reste est refusé avant toute création (code de sortie 2). Une stack Docker demande au moins un composant. Des accolades non équilibrées dans un motif (`mkdf 'a/{b,c'`) sont une erreur, pas une création partielle.
+
 Un port donné est utilisé s'il est libre ; sinon MKDF prend le suivant libre. Si le dossier du projet existe déjà et que vous n'avez pas mis `--force`, MKDF demande deux confirmations avant de le supprimer.
 
 ## Un dépôt git local
