@@ -15,7 +15,7 @@ MKDF generates a project directory with a `docker-compose.yml`, a `.env`, the co
 | Backend | `fastapi`, `django`, `symfony` | 8000 |
 | Backend | `flask` | 5000 |
 | Backend | `express`, `gofiber` | 3000 |
-| Backend | `laravel` (skeleton, php-fpm) | 9000 |
+| Backend | `laravel` (Laravel 12, `php -S`) | 8000 |
 | Frontend | `react`, `vue`, `nextjs`, `nuxtjs` | 3000 |
 | Frontend | `angular` | 4200 |
 | Frontend | `svelte` | 5173 |
@@ -41,7 +41,7 @@ You do not have to configure anything:
    - with Traefik: `http://<project>.localhost:<traefik port>/api`
    - without Traefik: `http://localhost:<backend host port>/api`
 2. **Health endpoint.** Every HTTP backend (`fastapi`, `flask`, `django`, `express`, `gofiber`, `symfony`) answers `GET /api/health` with `{"status": "ok"}`. Each frontend calls it on load and shows "API status: ...".
-3. **CORS.** The backend reads `CORS_ORIGINS` (comma-separated list injected by MKDF with the real frontend origin) so the browser accepts the answer. Laravel does not handle CORS yet.
+3. **CORS.** The backend reads `CORS_ORIGINS` (comma-separated list injected by MKDF with the real frontend origin) so the browser accepts the answer. Laravel reads it in `config/cors.php`.
 4. **Traefik routing.** With `traefik`, `http://<project>.localhost:<port>/` goes to the frontend and `/api` goes to the backend. `*.localhost` resolves to 127.0.0.1 in modern browsers and with `curl`.
 
 ## Databases and startup order
@@ -87,6 +87,6 @@ Do not deploy a generated stack as is.
 
 ## Known limits
 
-- `laravel` is a skeleton: `composer.json` and `.env` only, php-fpm without a web server in front, no health endpoint and no CORS.
+- `laravel` is a minimal Laravel 12 app (`artisan`, routes, `/api/health`, CORS, a random `APP_KEY`) served by PHP's built-in server: fine for development, not for production. It supports PostgreSQL, MySQL and MariaDB (PDO); MongoDB is not wired. The first start runs `composer install` in the image build (about two minutes).
 - Some frontends still run on Node 18, which is end-of-life.
 - Verified with real `docker compose up` and HTTP requests; not yet verified in a real browser, nor with database queries from the generated apps.

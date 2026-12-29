@@ -98,7 +98,7 @@ mkdf create notes simple          # static, low_level
 
 | Kind | Components |
 |---|---|
-| Backends | `fastapi`, `flask`, `django`, `express`, `gofiber`, `symfony`, `laravel` (stub) |
+| Backends | `fastapi`, `flask`, `django`, `express`, `gofiber`, `symfony`, `laravel` |
 | Frontends | `react`, `vue`, `nextjs`, `nuxtjs`, `angular`, `svelte` |
 | Databases | `postgresql`, `mysql`, `mariadb`, `mongodb` |
 | Cache / queue | `redis`, `rabbitmq`, `celery` (adds `redis` automatically) |
@@ -114,11 +114,11 @@ Details, ports and wiring rules: [Docker stacks](https://github.com/Noziop/mkdf/
 - **Tested for real** (`docker compose up`, HTTP checks): FastAPI, Flask, Django, Express, Go Fiber and Symfony backends; React, Vue, Next.js, Nuxt, Angular and Svelte frontends; PostgreSQL, MySQL/MariaDB and MongoDB; Traefik, Prometheus, Grafana, Loki.
 - **Tested on every commit** (CI): a matrix of 66 stack combinations goes through `docker compose config`, plus unit and end-to-end tests of the CLI and the web API.
 - **Known limits**:
-  - `laravel` is only a skeleton (no `artisan`, no web server in front of php-fpm, no health/CORS).
+  - `laravel` is a minimal Laravel 12 app on PHP's built-in server (PostgreSQL, MySQL, MariaDB; MongoDB is not wired).
   - The generated apps are development setups: placeholder secrets, database ports published on the host. Do not deploy them as is.
   - The web UI is experimental: see [Web UI](https://github.com/Noziop/mkdf/blob/main/docs/en/web-ui.md).
   - Not verified yet: the frontend `fetch` in a real browser, and database queries from the generated apps.
-- **Next**: Laravel as a real project, safer defaults (random secrets), plugin system. PRs welcome.
+- **Next**: safer defaults (random secrets), plugin system. PRs welcome.
 
 ---
 
