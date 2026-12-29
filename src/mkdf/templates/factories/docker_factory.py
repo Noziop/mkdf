@@ -269,6 +269,15 @@ class DockerComposeFactory:
                 docker_compose_services[backend].setdefault('environment', []).append(
                     "CORS_ORIGINS=" + ",".join(origins))
 
+        # react-scripts' dev server opens its hot-reload WebSocket on the container's own port (3000)
+        # unless told which port the browser really uses: the Traefik one when routed, else the published one.
+        if 'react' in docker_compose_services:
+            react = docker_compose_services['react']
+            react_routed = any(str(l).startswith('traefik.enable') for l in react.get('labels', []))
+            socket_port = traefik_web if (react_routed and traefik_web) else _host_port('react')
+            if socket_port:
+                react.setdefault('environment', []).append(f"WDS_SOCKET_PORT={socket_port}")
+
         # Wait for healthy dependencies instead of merely started ones
         for cfg in docker_compose_services.values():
             deps = cfg.get('depends_on')
