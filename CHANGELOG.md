@@ -8,6 +8,8 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-29
+
 ### Changed
 - The CLI no longer prints `INFO - Found free port: …` lines when creating a Docker stack. Only warnings and errors are shown; set `MKDF_LOG_LEVEL=INFO` (or `DEBUG`) to see the details.
 
@@ -175,7 +177,8 @@ See [docs/changelog-legacy/CHANGELOG_0.1.1.txt](docs/changelog-legacy/CHANGELOG_
 ## C version (legacy)
 Frozen at tag `v1.0.0-c`.
 
-[Unreleased]: https://github.com/Noziop/mkdf/compare/v0.4.2...HEAD
+[Unreleased]: https://github.com/Noziop/mkdf/compare/v0.4.3...HEAD
+[0.4.3]: https://github.com/Noziop/mkdf/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/Noziop/mkdf/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/Noziop/mkdf/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/Noziop/mkdf/compare/v0.3.1...v0.4.0
