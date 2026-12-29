@@ -8,6 +8,8 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-29
+
 ### Fixed
 - **The CLI no longer destroys what exists.** `mkdf keep/` deleted an existing `keep` folder with everything in it, and `mkdf note.txt` emptied an existing file (the library defaults were `overwrite=True`). Existing items are now reported (`[SKIP] ... already exists`) and left untouched, in plain-path mode, pattern mode and the interactive menu; `--force`/`-f` replaces them explicitly. A pattern can be run twice safely.
 - `FileExistsError` raised by `create_file` / `create_directory` was swallowed into a generic `OSError`, so the documented behaviour (and the `except FileExistsError` in `core.py`) never worked.
