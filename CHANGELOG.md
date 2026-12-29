@@ -8,6 +8,9 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+### Fixed
+- Guided mode and interactive menu: a relative project path (`.`, `demo`, `../x`) was resolved under `~/projects/` (so `.` created the project in `~/projects/`). It is now relative to the current folder; an empty answer still means `~/projects/`.
+
 ## [0.4.3] - 2026-12-29
 
 ### Changed
