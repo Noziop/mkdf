@@ -8,6 +8,9 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+### Added
+- `--git`: initialise a local git repository (`.gitignore`, `.env.example`, initial commit) without GitHub or `gh`, as an undo point while coding. Guided mode and the interactive menu offer it when no GitHub repository is created or `gh` is missing. `--github` still includes it.
+
 ## [0.4.4] - 2026-12-29
 
 ### Fixed
