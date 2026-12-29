@@ -8,6 +8,11 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+### Fixed
+- `mkdf create x docker` (no component) no longer writes an empty `services: {}` compose file: it is an error.
+- Port options (`--backend-port` … `--traefik-dashboard-port`, `mkdf web --port`) only accept 1024–65535, and `--subnet` must be an IPv4 network with a prefix (`172.20.0.0/16`). `--backend-port 99999` or `--subnet garbage` used to produce an invalid `docker-compose.yml`; `mkdf web --port 99999` crashed with a traceback.
+- Unbalanced braces (`mkdf 'a/{b,c'`) are an error instead of creating only part of the structure and reporting success.
+
 ## [0.5.1] - 2026-12-29
 
 ### Fixed
