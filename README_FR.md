@@ -116,7 +116,7 @@ Détails, ports et règles de câblage : [Stacks Docker](docs/fr/docker-stacks.m
 - **Limites connues** :
   - `laravel` est une application Laravel 12 minimale sur le serveur intégré de PHP (PostgreSQL, MySQL, MariaDB, MongoDB).
   - Les applications générées sont des environnements de développement : secrets factices, ports de base de données publiés sur l'hôte. Ne les déployez pas telles quelles.
-  - L'interface web est expérimentale : voir [Interface web](docs/fr/web-ui.md).
+  - L'interface web est en bêta (le CLI d'abord) : voir [Interface web](docs/fr/web-ui.md).
   - Pas encore vérifié : le `fetch` du frontend dans un vrai navigateur, ni les requêtes à la base depuis les applications générées.
 - **Ensuite** : valeurs par défaut plus sûres (secrets aléatoires), système de plugins. Les PRs sont bienvenues.
 

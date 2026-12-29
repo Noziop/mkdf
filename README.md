@@ -116,7 +116,7 @@ Details, ports and wiring rules: [Docker stacks](https://github.com/Noziop/mkdf/
 - **Known limits**:
   - `laravel` is a minimal Laravel 12 app on PHP's built-in server (PostgreSQL, MySQL, MariaDB, MongoDB).
   - The generated apps are development setups: placeholder secrets, database ports published on the host. Do not deploy them as is.
-  - The web UI is experimental: see [Web UI](https://github.com/Noziop/mkdf/blob/main/docs/en/web-ui.md).
+  - The web UI is in beta (CLI first): see [Web UI](https://github.com/Noziop/mkdf/blob/main/docs/en/web-ui.md).
   - Not verified yet: the frontend `fetch` in a real browser, and database queries from the generated apps.
 - **Next**: safer defaults (random secrets), plugin system. PRs welcome.
 
