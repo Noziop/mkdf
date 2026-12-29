@@ -49,6 +49,7 @@ Autres méthodes (pip dans un venv, depuis les sources) : [guide d'installation]
 ```bash
 mkdf                    # menu interactif, suivez les questions
 mkdf create             # création guidée
+mkdf web                # interface web dans le navigateur (mkdf web stop pour l'arrêter)
 mkdf --help
 ```
 
@@ -84,6 +85,8 @@ mkdf 'api/{models,routes}/{user,order}.py'      # entre guillemets : c'est mkdf 
 tree my-app
 ```
 
+Rien de ce qui existe déjà n'est écrasé : un dossier ou un fichier existant est signalé (`[SKIP]`) et laissé intact, donc un motif peut être relancé sans risque. Ajoutez `--force` (ou `-f`) pour le remplacer volontairement (un dossier existant est alors supprimé avec son contenu).
+
 ### Modèles simples
 
 ```bash
@@ -109,15 +112,15 @@ Détails, ports et règles de câblage : [Stacks Docker](docs/fr/docker-stacks.m
 
 ---
 
-## État (v0.2.x)
+## État (v0.4.x)
 
-- **Testé pour de vrai** (`docker compose up`, requêtes HTTP) : backends FastAPI, Flask, Django, Express, Go Fiber et Symfony ; frontends React, Vue, Next.js, Nuxt, Angular et Svelte ; PostgreSQL, MySQL/MariaDB et MongoDB ; Traefik, Prometheus, Grafana, Loki.
+- **Testé pour de vrai** (`docker compose up`, requêtes HTTP) : backends FastAPI, Flask, Django, Express, Go Fiber, Symfony et Laravel ; frontends React, Vue, Next.js, Nuxt, Angular et Svelte ; PostgreSQL, MySQL/MariaDB et MongoDB ; Traefik, Prometheus, Grafana, Loki. Les pages générées ont aussi été vérifiées dans un vrai navigateur (Chromium sans interface).
 - **Testé à chaque commit** (CI) : une matrice de 66 combinaisons de stacks passe `docker compose config`, plus des tests unitaires et de bout en bout du CLI et de l'API web.
 - **Limites connues** :
   - `laravel` est une application Laravel 12 minimale sur le serveur intégré de PHP (PostgreSQL, MySQL, MariaDB, MongoDB).
   - Les applications générées sont des environnements de développement : secrets factices, ports de base de données publiés sur l'hôte. Ne les déployez pas telles quelles.
   - L'interface web est en bêta (le CLI d'abord) : voir [Interface web](docs/fr/web-ui.md).
-  - Pas encore vérifié : le `fetch` du frontend dans un vrai navigateur, ni les requêtes à la base depuis les applications générées.
+  - Pas encore vérifié : les requêtes à la base depuis les applications générées (vérifiées pour Laravel seulement).
 - **Ensuite** : valeurs par défaut plus sûres (secrets aléatoires), système de plugins. Les PRs sont bienvenues.
 
 ---

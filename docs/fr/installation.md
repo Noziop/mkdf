@@ -19,6 +19,15 @@ Sur Debian/Ubuntu : `sudo apt install pipx && pipx ensurepath`.
 
 Mise à jour : `pipx upgrade mkdf`. Désinstallation : `pipx uninstall mkdf`.
 
+Si une version a été publiée il y a quelques minutes, pipx peut répondre que vous avez déjà la dernière : son pip garde l'index des paquets en cache. Contournez-le :
+
+```bash
+pipx upgrade --pip-args="--no-cache-dir" mkdf
+mkdf --version
+```
+
+Si l'interface web tournait, redémarrez-la pour qu'elle utilise le nouveau code : `mkdf web stop`, puis `mkdf web`.
+
 ## pip dans un environnement virtuel
 
 Les distributions Linux récentes (Ubuntu 24.04, Debian 12...) refusent `pip install` hors d'un environnement virtuel (PEP 668, « externally-managed-environment »). Utilisez un venv :
@@ -45,7 +54,7 @@ poetry run mkdf --version
 | Chemin | Rôle |
 |---|---|
 | `~/.config/mkdf/config.json` | Vos réglages (optionnel, voir [Utilisation](usage.md#configuration)) |
-| `~/.config/mkdf/web.db` | Base SQLite de l'interface web (créée quand le serveur web tourne) |
+| `~/.config/mkdf/web.db` | Base SQLite de l'interface web : thème, dernier dossier utilisé et historique des projets créés (créée quand le serveur web tourne) |
 | `~/.config/mkdf/web.pid`, `web.log` | PID/port et journal du serveur web en arrière-plan (`mkdf web start`) |
 
 Rien d'autre n'est écrit en dehors des dossiers de projet que vous demandez.

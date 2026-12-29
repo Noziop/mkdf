@@ -164,7 +164,15 @@ See [docs/changelog-legacy/CHANGELOG_0.1.1.txt](docs/changelog-legacy/CHANGELOG_
 ## C version (legacy)
 Frozen at tag `v1.0.0-c`.
 
-[Unreleased]: https://github.com/Noziop/mkdf/compare/v0.2.5...HEAD
+[Unreleased]: https://github.com/Noziop/mkdf/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/Noziop/mkdf/compare/v0.4.0...v0.4.1
+[0.4.0]: https://github.com/Noziop/mkdf/compare/v0.3.1...v0.4.0
+[0.3.1]: https://github.com/Noziop/mkdf/compare/v0.3.0...v0.3.1
+[0.3.0]: https://github.com/Noziop/mkdf/compare/v0.2.9...v0.3.0
+[0.2.9]: https://github.com/Noziop/mkdf/compare/v0.2.8...v0.2.9
+[0.2.8]: https://github.com/Noziop/mkdf/compare/v0.2.7...v0.2.8
+[0.2.7]: https://github.com/Noziop/mkdf/compare/v0.2.6...v0.2.7
+[0.2.6]: https://github.com/Noziop/mkdf/compare/v0.2.5...v0.2.6
 [0.2.5]: https://github.com/Noziop/mkdf/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/Noziop/mkdf/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/Noziop/mkdf/compare/v0.2.2...v0.2.3

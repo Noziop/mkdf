@@ -40,9 +40,10 @@ You do not have to configure anything:
 1. **API URL.** The frontend receives the URL a *browser* can reach (not an internal container name):
    - with Traefik: `http://<project>.localhost:<traefik port>/api`
    - without Traefik: `http://localhost:<backend host port>/api`
-2. **Health endpoint.** Every HTTP backend (`fastapi`, `flask`, `django`, `express`, `gofiber`, `symfony`) answers `GET /api/health` with `{"status": "ok"}`. Each frontend calls it on load and shows "API status: ...".
+2. **Health endpoint.** Every HTTP backend (`fastapi`, `flask`, `django`, `express`, `gofiber`, `symfony`, `laravel`) answers `GET /api/health` with `{"status": "ok"}`. Each frontend calls it on load and shows "API status: ...".
 3. **CORS.** The backend reads `CORS_ORIGINS` (comma-separated list injected by MKDF with the real frontend origin) so the browser accepts the answer. Laravel reads it in `config/cors.php`.
 4. **Traefik routing.** With `traefik`, `http://<project>.localhost:<port>/` goes to the frontend and `/api` goes to the backend. `*.localhost` resolves to 127.0.0.1 in modern browsers and with `curl`.
+5. **Hot reload (React).** The React dev server opens its reload WebSocket on the port the browser really uses (`WDS_SOCKET_PORT`: the published port, or the Traefik one when routed), so the page reloads when you edit the code even though the host port differs from 3000.
 
 ## Databases and startup order
 
@@ -75,6 +76,8 @@ docker compose down -v        # also deletes the database volumes
 
 The first start can be slow: frontends run `npm install` inside the container (several minutes on a slow connection). Use `docker compose logs -f <service>` to follow it.
 
+Node-based services (every frontend and `express`) run on `node:22-alpine`.
+
 ## Security: development setups
 
 The stacks are meant for **local development**:
@@ -88,4 +91,4 @@ Do not deploy a generated stack as is.
 ## Known limits
 
 - `laravel` is a minimal Laravel 12 app (`artisan`, routes, `/api/health`, CORS, a random `APP_KEY`) served by PHP's built-in server: fine for development, not for production. It supports PostgreSQL, MySQL and MariaDB (PDO) and MongoDB (`mongodb/laravel-mongodb`, with the PHP extension compiled at build time, which adds about a minute). The first start runs `composer install` in the image build (about two minutes).
-- Verified with real `docker compose up` and HTTP requests; not yet verified in a real browser, nor with database queries from the generated apps.
+- Verified with real `docker compose up` and HTTP requests, and in a real browser (headless Chromium): every frontend with FastAPI, Vue with every other backend, and React with Traefik all display `API status: ok` with no failed request (so CORS works). Database queries from the generated app are verified for Laravel only (PostgreSQL, MariaDB, MongoDB); for the other backends they are not verified yet.
