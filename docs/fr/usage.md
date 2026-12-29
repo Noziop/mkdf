@@ -50,11 +50,22 @@ Le mot `docker` après le nom du projet active le mode stack ; les mots suivants
 | `--prometheus-port N`, `--grafana-port N` | Ports hôte de Prometheus / Grafana |
 | `--traefik-port N`, `--traefik-https-port N`, `--traefik-dashboard-port N` | Ports Traefik |
 | `--subnet CIDR` | Sous-réseau Docker (un sous-réseau libre est choisi si omis) |
+| `--git` | Initialise un dépôt git local avec un premier commit (sans GitHub, sans `gh`), voir [plus bas](#un-dépôt-git-local) |
 | `--github` | Crée aussi un dépôt GitHub pour le projet, voir [plus bas](#publier-sur-github) |
 | `--public` | Avec `--github` : dépôt public (privé par défaut) |
 | `--org NOM` | Crée le dépôt dans l'organisation GitHub `NOM` au lieu de votre compte (implique `--github`) |
 
 Un port donné est utilisé s'il est libre ; sinon MKDF prend le suivant libre. Si le dossier du projet existe déjà et que vous n'avez pas mis `--force`, MKDF demande deux confirmations avant de le supprimer.
+
+## Un dépôt git local
+
+```bash
+mkdf create my-stack docker fastapi vue postgresql --git
+```
+
+MKDF ajoute un `.gitignore` (sauf si vous en avez un) et une copie `.env.example` du `.env` (le `.env` lui-même est ignoré par git), puis lance `git init -b main` et fait le commit `chore: initial commit from mkdf`. Seul `git` est nécessaire (votre `user.name` / `user.email` doivent être définis). Vous avez ainsi un point de retour pendant que vous codez : `git restore .` annule les modifications non validées, `git log` / `git revert` annulent des commits. Si le dossier est déjà un dépôt git, rien n'est modifié et MKDF le signale.
+
+En mode guidé et dans le menu interactif, MKDF propose un dépôt local quand vous ne créez pas de dépôt GitHub (ou quand `gh` n'est pas installé). `--github` inclut déjà cette étape, donc `--git` est inutile avec lui.
 
 ## Publier sur GitHub
 

@@ -115,6 +115,45 @@ def check_prerequisites(cwd: Path) -> None:
         raise GithubError("You are not logged in to GitHub. Run: gh auth login")
 
 
+def _init_and_commit(path: Path) -> None:
+    """Add a .gitignore (and .env.example), then git init + initial commit on branch main."""
+    if not (path / ".gitignore").exists():
+        (path / ".gitignore").write_text(GITIGNORE)
+    # the generated .env only holds placeholders, but it is local configuration: share a template instead
+    env, example = path / ".env", path / ".env.example"
+    if env.exists() and not example.exists():
+        shutil.copyfile(env, example)
+
+    _run(["git", "init", "-b", "main"], path, "git init")
+    _run(["git", "add", "-A"], path, "git add")
+    _run(["git", "commit", "-m", INITIAL_COMMIT_MESSAGE], path,
+         "git commit (is user.name / user.email configured? try: git config --global user.name 'Your Name')")
+
+
+def init_repository(project_dir: str) -> None:
+    """Local git repository with an initial commit (no GitHub, no `gh` needed): a point to go back to."""
+    path = Path(project_dir)
+    if shutil.which("git") is None:
+        raise GithubError("git is not installed.")
+    if (path / ".git").exists():
+        raise GithubError(f"{path} is already a git repository; nothing was changed.")
+    _init_and_commit(path)
+
+
+def init_and_report(project_dir: str) -> bool:
+    """Run init_repository and print the outcome; returns True on success."""
+    console.print("\n🌿 Initialising a local git repository...", style="cyan")
+    try:
+        init_repository(project_dir)
+    except GithubError as e:
+        console.print(f"❌ Git step failed: {e}", style="red")
+        console.print("The project itself was created; you can run `git init` yourself later.", style="yellow")
+        return False
+    console.print("✅ Git repository created with an initial commit. Commit as you go; to undo work: "
+                  f"cd {project_dir} && git restore . (or git log / git revert).", style="green")
+    return True
+
+
 def publish_to_github(project_dir: str, project_name: str, public: bool = False, owner: Optional[str] = None) -> None:
     """git init + initial commit, then `gh repo create` (private by default) and push.
 
@@ -129,17 +168,7 @@ def publish_to_github(project_dir: str, project_name: str, public: bool = False,
     if (path / ".git").exists():
         raise GithubError(f"{path} is already a git repository; nothing was created on GitHub.")
 
-    if not (path / ".gitignore").exists():
-        (path / ".gitignore").write_text(GITIGNORE)
-    # the generated .env only holds placeholders, but it is local configuration: share a template instead
-    env, example = path / ".env", path / ".env.example"
-    if env.exists() and not example.exists():
-        shutil.copyfile(env, example)
-
-    _run(["git", "init", "-b", "main"], path, "git init")
-    _run(["git", "add", "-A"], path, "git add")
-    _run(["git", "commit", "-m", INITIAL_COMMIT_MESSAGE], path,
-         "git commit (is user.name / user.email configured? try: git config --global user.name 'Your Name')")
+    _init_and_commit(path)
 
     visibility = "--public" if public else "--private"
     target = f"{owner}/{name}" if owner else name

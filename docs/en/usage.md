@@ -50,11 +50,22 @@ The word `docker` after the project name switches to stack mode; the following w
 | `--prometheus-port N`, `--grafana-port N` | Host ports of Prometheus / Grafana |
 | `--traefik-port N`, `--traefik-https-port N`, `--traefik-dashboard-port N` | Traefik ports |
 | `--subnet CIDR` | Docker network subnet (a free one is chosen if omitted) |
+| `--git` | Initialise a local git repository with an initial commit (no GitHub, no `gh` needed), see [below](#a-local-git-repository) |
 | `--github` | Also create a GitHub repository for the project, see [below](#publish-to-github) |
 | `--public` | With `--github`: public repository (private by default) |
 | `--org NAME` | Create the repository in the GitHub organisation `NAME` instead of your account (implies `--github`) |
 
 A port you give is used if it is free; otherwise MKDF takes the next free one. If the project directory already exists and you did not pass `--force`, MKDF asks for confirmation twice before deleting it.
+
+## A local git repository
+
+```bash
+mkdf create my-stack docker fastapi vue postgresql --git
+```
+
+MKDF adds a `.gitignore` (unless you have one) and a `.env.example` copy of the `.env` (the `.env` itself is git-ignored), then runs `git init -b main` and commits `chore: initial commit from mkdf`. Only `git` is needed (your `user.name` / `user.email` must be set). You get a point to go back to while you code: `git restore .` discards uncommitted changes, `git log` / `git revert` undo commits. If the folder is already a git repository, nothing is changed and MKDF reports it.
+
+In guided mode and the interactive menu, MKDF offers a local repository when you do not create a GitHub one (or when `gh` is not installed). `--github` already includes this step, so `--git` is not needed with it.
 
 ## Publish to GitHub
 
