@@ -24,10 +24,15 @@ poetry check --lock               # poetry.lock doit correspondre à pyproject.t
 | `tests/test_docker_compose.py` | Contenu du compose : ports, healthchecks, volumes, câblage, nginx |
 | `tests/test_templates.py` | Les fichiers générés sont valides (JSON, Python, YAML) pour chaque paire backend/base |
 | `tests/test_compose_matrix.py` | 66 combinaisons passées à `docker compose config -q` (marqueur `docker`) |
-| `tests/test_cli.py` | CLI de bout en bout (runner Typer, dossiers temporaires) |
-| `tests/test_web_api.py` | Points d'entrée FastAPI (TestClient, home isolé) |
+| `tests/test_cli.py`, `test_cli_basics.py` | CLI de bout en bout (runner Typer, dossiers temporaires), sortie de l'aide |
+| `tests/test_cli_overwrite.py` | Rien d'existant n'est écrasé sans `--force`, messages `[SKIP]`, codes de sortie |
+| `tests/test_github.py` | `--github` / `--public` / `--org`, aide d'installation de `gh` et proposition de connexion (vrai `git`, faux `gh` : rien n'est créé sur GitHub) |
+| `tests/test_web_api.py` | Points d'entrée FastAPI (TestClient, home isolé) : options, historique, ports, protections, étape GitHub, et la page statique (ressources locales, onglets visibles, une feuille de style par thème) |
+| `tests/test_web_command.py` | `mkdf web` start / status / stop et `mkdf web` seul |
+| `tests/test_docker_ports_yaml.py`, `test_docker_generation.py`, `test_docker_combos.py`, `test_env_generation.py`, `test_*_factory.py` | Régressions ports et YAML, génération, `.env`, une vérification par fabrique |
+| `tests/test_source_hygiene.py` | Les fichiers source compilent sans avertissement |
 
-Les tests ne lancent jamais de conteneurs : les vérifications avec un vrai `docker compose up` sont manuelles car les frontends demandent un long `npm install`.
+Les tests ne lancent jamais de conteneurs : les vérifications avec un vrai `docker compose up` sont manuelles car les frontends demandent un long `npm install`. Les vérifications dans un vrai navigateur (Chromium sans interface piloté par Playwright) des pages générées et de l'interface web sont manuelles aussi : Playwright n'est pas une dépendance du projet.
 
 La CI (`.github/workflows/ci.yml`) lance la suite sur Python 3.10 et 3.12 et vérifie le fichier de verrouillage.
 
@@ -36,14 +41,15 @@ La CI (`.github/workflows/ci.yml`) lance la suite sur Python 3.10 et 3.12 et vé
 ```text
 src/mkdf/
 ├── main.py, cli/            # point d'entrée, app Typer, modes interactif et guidé
-├── core.py, fs/             # création depuis motifs et modèles, expansion d'accolades
+├── core.py, fs/             # création depuis motifs et modèles, expansion d'accolades (n'écrase jamais sans --force)
+├── github.py                # --github / --org : git init, commit, gh repo create
 ├── config/                  # ~/.config/mkdf/config.json
 ├── templates/
 │   ├── factories/           # docker_factory (assemblage), fabriques backend/frontend/base/infrastructure
 │   └── docker/
 │       ├── ports.py, healthchecks.py, naming.py, registry.py
 │       └── services/{backends,frontends,databases,infrastructure}/
-└── web/                     # serveur FastAPI et interface statique
+└── web/                     # serveur FastAPI et interface statique (static/vendor : Vue et Font Awesome embarqués)
 ```
 
 ## Ajouter un service
@@ -56,15 +62,17 @@ src/mkdf/
 
 ## Commits et branches
 
-[Conventional Commits](https://www.conventionalcommits.org/) : `feat:`, `fix:`, `docs:`, `test:`, `ci:`, `chore:`. Un changement logique par commit. Travaillez sur une branche, ouvrez une pull request vers `main`, attendez une CI verte, fusionnez avec un merge commit.
+[Conventional Commits](https://www.conventionalcommits.org/) : `feat:`, `fix:`, `docs:`, `test:`, `ci:`, `chore:`. Un changement logique par commit. Travaillez sur une branche, ouvrez une pull request vers `main`, attendez une CI verte, fusionnez en squash.
 
 ## Publier une version
 
 1. Déplacez les entrées « Unreleased » de `CHANGELOG.md` sous un nouveau titre `[X.Y.Z] - date` et mettez à jour les liens de comparaison.
 2. Changez `version` dans `pyproject.toml`.
 3. Ouvrez une PR (`chore(release): X.Y.Z`), attendez la CI, fusionnez.
-4. Taguez le merge commit : `git tag -a vX.Y.Z -m "MKDF X.Y.Z" <sha> && git push origin vX.Y.Z`.
+4. Taguez le commit de fusion : `git tag -a vX.Y.Z -m "MKDF X.Y.Z" <sha> && git push origin vX.Y.Z`.
 5. Le tag déclenche `.github/workflows/publish.yml` : tests, vérification que le tag correspond à la version, construction, publication sur PyPI par trusted publishing (sans token).
 6. Créez la release GitHub à partir du texte du changelog.
+
+Juste après la publication, `pip` et `pipx` peuvent voir encore la version précédente pendant quelques minutes à cause de leur cache d'index : vérifiez avec `--no-cache-dir`.
 
 `./rebuild_mkdf.sh` reconstruit le paquet en local et l'installe dans `~/.local/share/mkdf/venv` (lien `~/.local/bin/mkdf`).

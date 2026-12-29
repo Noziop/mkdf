@@ -24,10 +24,15 @@ poetry check --lock               # poetry.lock must match pyproject.toml
 | `tests/test_docker_compose.py` | Compose content: ports, healthchecks, volumes, wiring, nginx |
 | `tests/test_templates.py` | Generated files parse (JSON, Python, YAML) for every backend/database pair |
 | `tests/test_compose_matrix.py` | 66 combinations through `docker compose config -q` (marker `docker`) |
-| `tests/test_cli.py` | CLI end to end (Typer runner, temporary directories) |
-| `tests/test_web_api.py` | FastAPI endpoints (TestClient, isolated home) |
+| `tests/test_cli.py`, `test_cli_basics.py` | CLI end to end (Typer runner, temporary directories), help output |
+| `tests/test_cli_overwrite.py` | Nothing existing is overwritten without `--force`, `[SKIP]` messages, exit codes |
+| `tests/test_github.py` | `--github` / `--public` / `--org`, `gh` install hint and login offer (real `git`, fake `gh`: nothing is created on GitHub) |
+| `tests/test_web_api.py` | FastAPI endpoints (TestClient, isolated home): options, history, ports, protections, GitHub step, and the static page (local assets, visible tabs, a stylesheet for every theme) |
+| `tests/test_web_command.py` | `mkdf web` start / status / stop and the bare `mkdf web` |
+| `tests/test_docker_ports_yaml.py`, `test_docker_generation.py`, `test_docker_combos.py`, `test_env_generation.py`, `test_*_factory.py` | Port and YAML regressions, generation, `.env`, one check per factory |
+| `tests/test_source_hygiene.py` | Source files compile without warnings |
 
-The tests never run containers: the real `docker compose up` checks are manual because frontends need a long `npm install`.
+The tests never run containers: the real `docker compose up` checks are manual because frontends need a long `npm install`. Checks in a real browser (headless Chromium driven by Playwright) of the generated pages and of the web UI are manual too: Playwright is not a project dependency.
 
 CI (`.github/workflows/ci.yml`) runs the suite on Python 3.10 and 3.12 and checks the lock file.
 
@@ -36,14 +41,15 @@ CI (`.github/workflows/ci.yml`) runs the suite on Python 3.10 and 3.12 and check
 ```text
 src/mkdf/
 ├── main.py, cli/            # entry point, Typer app, interactive & guided modes
-├── core.py, fs/             # creation from patterns and templates, brace expansion
+├── core.py, fs/             # creation from patterns and templates, brace expansion (never overwrites without --force)
+├── github.py                # --github / --org: git init, commit, gh repo create
 ├── config/                  # ~/.config/mkdf/config.json
 ├── templates/
 │   ├── factories/           # docker_factory (assembly), backend/frontend/database/infrastructure factories
 │   └── docker/
 │       ├── ports.py, healthchecks.py, naming.py, registry.py
 │       └── services/{backends,frontends,databases,infrastructure}/
-└── web/                     # FastAPI server and static UI
+└── web/                     # FastAPI server and static UI (static/vendor: bundled Vue and Font Awesome)
 ```
 
 ## Adding a service
@@ -56,7 +62,7 @@ src/mkdf/
 
 ## Commits and branches
 
-[Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `test:`, `ci:`, `chore:`. One logical change per commit. Work on a branch, open a pull request to `main`, wait for green CI, merge with a merge commit.
+[Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `test:`, `ci:`, `chore:`. One logical change per commit. Work on a branch, open a pull request to `main`, wait for green CI, squash-merge.
 
 ## Releasing
 
@@ -66,5 +72,7 @@ src/mkdf/
 4. Tag the merge commit: `git tag -a vX.Y.Z -m "MKDF X.Y.Z" <sha> && git push origin vX.Y.Z`.
 5. The tag triggers `.github/workflows/publish.yml`: tests, check that the tag matches the version, build, publish to PyPI through trusted publishing (no token).
 6. Create the GitHub release from the changelog text.
+
+Right after publishing, `pip` and `pipx` can keep seeing the previous version for a few minutes because of their index cache: check with `--no-cache-dir`.
 
 `./rebuild_mkdf.sh` rebuilds the package locally and installs it in `~/.local/share/mkdf/venv` (symlink `~/.local/bin/mkdf`).
