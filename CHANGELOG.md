@@ -8,6 +8,8 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-29
+
 ### Fixed
 - **`--force` could empty the folder you are in.** `mkdf create . app --force` (or `""`, `..`, `./`) deleted the current folder's content. Replacing the current folder, its parents, your home folder or `/` is now refused (symlinks resolved), in expert mode, guided mode and plain-path mode, and by the library (`create_directory`).
 - A failed creation now exits with code 1: unknown template (`mkdf create x nosuch`), unknown component, unexpected error. Guided mode no longer prints the success panel after a failure.
@@ -191,7 +193,8 @@ See [docs/changelog-legacy/CHANGELOG_0.1.1.txt](docs/changelog-legacy/CHANGELOG_
 ## C version (legacy)
 Frozen at tag `v1.0.0-c`.
 
-[Unreleased]: https://github.com/Noziop/mkdf/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/Noziop/mkdf/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/Noziop/mkdf/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/Noziop/mkdf/compare/v0.4.4...v0.5.0
 [0.4.4]: https://github.com/Noziop/mkdf/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/Noziop/mkdf/compare/v0.4.2...v0.4.3
