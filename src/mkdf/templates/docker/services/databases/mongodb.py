@@ -7,6 +7,13 @@ class MongoDBService(DockerService):
             'image': 'mongo:6.0',
             'container_name': '${PROJECT_NAME:-fullstack}-db',
             'ports': ['27017'],
+            # without a root user mongod runs without auth, and every client URL that carries
+            # credentials (all the generated backends) fails with "Authentication failed"
+            'environment': [
+                'MONGO_INITDB_ROOT_USERNAME=${MONGO_INITDB_ROOT_USERNAME:-user}',
+                'MONGO_INITDB_ROOT_PASSWORD=${MONGO_INITDB_ROOT_PASSWORD:-password}',
+                'MONGO_INITDB_DATABASE=${MONGO_INITDB_DATABASE:-dbname}',
+            ],
             'volumes': ['mongo_data:/data/db'],
             'networks': ['app-network']
         }
