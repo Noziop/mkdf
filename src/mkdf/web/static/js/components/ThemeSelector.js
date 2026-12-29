@@ -10,7 +10,8 @@ const ThemeSelector = {
     data() {
         return {
             themes: [],
-            selectedTheme: localStorage.getItem('selectedTheme') || 'dark'
+            // 'girly' was renamed to 'barbitch': keep working for a theme saved by an older version
+            selectedTheme: (localStorage.getItem('selectedTheme') || 'dark').replace('girly', 'barbitch')
         };
     },
     methods: {
