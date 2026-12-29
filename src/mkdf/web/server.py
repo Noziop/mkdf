@@ -14,7 +14,7 @@ from datetime import datetime
 DB_PATH = Path.home() / ".config" / "mkdf" / "web.db"
 DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 DATABASE_URL = f"sqlite:///{DB_PATH}"
-engine = create_engine(DATABASE_URL, echo=True)
+engine = create_engine(DATABASE_URL, echo=False)
 
 def create_db_and_tables():
     SQLModel.metadata.create_all(engine)
@@ -53,7 +53,7 @@ def get_db():
 @app.get("/api/themes")
 async def get_themes():
     return {
-        "artistic": ["8bit", "cyberpunk", "dark", "girly", "light", "manga"],
+        "artistic": ["8bit", "barbitch", "cyberpunk", "dark", "light", "manga"],
         "seasonal": [],
         "mood": []
     }
@@ -73,10 +73,173 @@ async def set_theme(theme: str, db: Session = Depends(get_db)):
 # --- Preserve existing functionality ---
 from ..core import create_from_template
 from ..templates.template_factory import TemplateFactory
+from ..templates.docker.registry import get_service
+from ..templates.factories.docker_factory import DockerComposeFactory
+from ..templates.factories.env_factory import EnvFactory
 from ..fs.brace_expansion import brace_expand
+from ..fs.fs_utils import is_path_safe
 from ..fs.path_analyzer import is_file_path
-from ..fs.dir_creator import create_directory
-from ..fs.file_creator import create_file
+from .. import github as gh
+
+PORT_ROLES = ("backend", "frontend", "database", "redis")
+
+
+def _version() -> str:
+    from importlib.metadata import version, PackageNotFoundError
+    try:
+        return version("mkdf")
+    except PackageNotFoundError:
+        return "dev"
+
+
+def _docker_components() -> dict:
+    """The Docker components the generator really supports, by category (same list as the CLI)."""
+    groups, seen = {}, set()
+    for category, names in EnvFactory.DOCKER_COMPONENT_CATEGORIES.items():
+        usable = []
+        for name in names:
+            try:
+                get_service(name)
+            except ValueError:
+                continue
+            if name in seen:  # "Fullstack" repeats backends: one checkbox per component
+                continue
+            seen.add(name)
+            usable.append(name)
+        if usable:
+            groups[category] = usable
+    return groups
+
+
+def _default_base_path() -> str:
+    """Pre-filled directory of the forms: the last one used from the interface if it still exists, else where the server runs."""
+    try:
+        create_db_and_tables()
+        with Session(engine) as db:
+            config = db.exec(select(WebConfig)).first()
+            if config and config.last_project_path and Path(config.last_project_path).is_dir():
+                return config.last_project_path
+    except Exception:
+        pass
+    return os.getcwd()
+
+
+def _remember(base_path: str, name: str, template: str, path: str) -> None:
+    """Keep the directory and add the project to the history (best effort: never fails a creation)."""
+    try:
+        create_db_and_tables()
+        with Session(engine) as db:
+            config = db.exec(select(WebConfig)).first()
+            if not config:
+                config = WebConfig(last_project_path=base_path)
+            config.last_project_path = base_path
+            db.add(config)
+            db.add(ProjectHistory(name=name, template=template, created_at=datetime.now(), path=path))
+            db.commit()
+    except Exception:
+        pass
+
+
+class RequestError(Exception):
+    """A request the user can fix: reported as {"success": false, "message": ...}."""
+
+
+def _base_path(data: dict) -> str:
+    raw = (data.get("base_path") or "").strip()
+    # without base_path (API clients, older pages) the server's own directory is used, as before;
+    # the interface pre-fills the form with the last directory used (see /api/options)
+    base = Path(os.path.expanduser(raw)).resolve() if raw else Path(os.getcwd())
+    if not is_path_safe(str(base)):
+        raise RequestError(f"{base} is a system directory; choose another location.")
+    if not base.is_dir():
+        raise RequestError(f"{base} is not an existing directory.")
+    if not os.access(base, os.W_OK):
+        raise RequestError(f"{base} is not writable.")
+    return str(base)
+
+
+def _project_name(data: dict) -> str:
+    name = (data.get("project_name") or "").strip()
+    if not name:
+        raise RequestError("Enter a project name.")
+    if "/" in name or "\\" in name or name in (".", ".."):
+        raise RequestError("The project name must be a single folder name (no slash).")
+    return name
+
+
+def _port_config(data: dict) -> dict:
+    ports = {}
+    for role, value in (data.get("ports") or {}).items():
+        if value in (None, ""):
+            continue
+        if role not in PORT_ROLES:
+            raise RequestError(f"Unknown port setting '{role}'.")
+        try:
+            number = int(value)
+        except (TypeError, ValueError):
+            raise RequestError(f"The {role} port must be a number.")
+        if not 1024 <= number <= 65535:
+            raise RequestError(f"The {role} port must be between 1024 and 65535.")
+        ports[role] = number
+    values = list(ports.values())
+    if len(values) != len(set(values)):
+        raise RequestError("Two services cannot use the same port.")
+    return ports
+
+
+def _publish(data: dict, full_path: str, name: str) -> dict:
+    """Optional GitHub step after a successful creation; its failure never undoes the project."""
+    if not data.get("github"):
+        return {}
+    try:
+        gh.publish_to_github(full_path, name, bool(data.get("public")), (data.get("org") or "").strip() or None)
+    except gh.GithubError as e:
+        return {"github": {"success": False, "message": f"GitHub step failed: {e}"}}
+    kind = "public" if data.get("public") else "private"
+    return {"github": {"success": True, "message": f"GitHub repository created and pushed ({kind})."}}
+
+
+def _create_project(data: dict, template: str, components=None, ports=None) -> dict:
+    try:
+        name = _project_name(data)
+        base = _base_path(data)
+        target = Path(base) / name
+        overwrite = bool(data.get("overwrite"))
+        if target.exists() and not overwrite:
+            raise RequestError(f"'{name}' already exists in {base}. Tick 'Replace it if it exists' to overwrite it.")
+        ok = create_from_template(name, template, components, base_path=base, port_config=ports or None, overwrite=overwrite)
+        if not ok:
+            return {"message": f"Could not create project '{name}' from '{template}'.", "success": False}
+    except RequestError as e:
+        return {"message": str(e), "success": False}
+    except ValueError as e:
+        return {"message": f"Error: {e}", "success": False}
+    except Exception as e:
+        return {"message": f"An unexpected error occurred: {e}", "success": False}
+    _remember(base, name, template if not components else f"{template}: {' '.join(components)}", str(target))
+    extra = _publish(data, str(target), name)
+    label = f"Successfully created project '{name}' in {base}."
+    if extra and not extra["github"]["success"]:
+        label += " " + extra["github"]["message"]
+    elif extra:
+        label += " " + extra["github"]["message"]
+    return {"message": label, "success": True, "path": str(target), **extra}
+
+
+@app.get("/api/options")
+async def get_options():
+    """Everything the interface needs to build its forms (nothing is hard-coded in the page)."""
+    factory = TemplateFactory()
+    templates = {k: v for k, v in factory.get_all_templates().items() if k != "docker" and v}
+    return {
+        "version": _version(),
+        "default_base_path": _default_base_path(),
+        "templates": templates,
+        "docker_components": _docker_components(),
+        "github": {"available": gh.gh_available(), "authenticated": gh.gh_authenticated(),
+                   "install_hint": gh.install_hint()},
+    }
+
 
 @app.get("/api/templates")
 async def get_templates():
@@ -84,10 +247,30 @@ async def get_templates():
     try:
         factory = TemplateFactory()
         templates = factory.get_all_templates()
-        
+
         return {json_key: templates[json_key] for json_key in templates.keys() if json_key != 'docker'}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error fetching templates: {e}")
+
+
+@app.get("/api/history")
+async def get_history(limit: int = 50):
+    create_db_and_tables()
+    with Session(engine) as db:
+        rows = db.exec(select(ProjectHistory).order_by(ProjectHistory.id.desc()).limit(max(1, min(limit, 200)))).all()
+        return {"history": [{"id": r.id, "name": r.name, "template": r.template, "path": r.path,
+                             "created_at": r.created_at.isoformat(timespec="seconds"),
+                             "exists": Path(r.path).exists()} for r in rows]}
+
+
+@app.delete("/api/history")
+async def clear_history():
+    create_db_and_tables()
+    with Session(engine) as db:
+        for row in db.exec(select(ProjectHistory)).all():
+            db.delete(row)
+        db.commit()
+    return {"success": True, "message": "History cleared (the projects themselves are untouched)."}
 
 
 @app.post('/preview_pattern')
@@ -95,63 +278,80 @@ def preview_pattern(data: dict):
     pattern = data.get('pattern', '')
     try:
         expanded_paths = brace_expand(pattern)
-        # This is a simplified tree generation.
-        # The original implementation can be adapted if needed.
         tree_string = "\n".join(expanded_paths)
         return {"success": True, "tree": tree_string}
     except Exception as e:
         return {"success": False, "error": str(e)}
 
+
 @app.post('/create_pattern')
 def create_pattern_web(data: dict):
-    pattern = data.get('pattern', '')
+    """Create the folders and files of a pattern. Nothing that already exists is touched:
+    existing folders are kept and existing files are left as they are (reported as skipped)."""
+    pattern = (data.get('pattern') or '').strip()
     try:
-        expanded_paths = brace_expand(pattern)
-        for path in expanded_paths:
-            if is_file_path(path):
-                create_file(path)
+        if not pattern:
+            raise RequestError("Enter a pattern.")
+        base = Path(_base_path(data))
+        created, skipped = [], []
+        for relative in brace_expand(pattern):
+            target = base / relative
+            if not is_path_safe(str(target)):
+                raise RequestError(f"Unsafe path: {target}")
+            if is_file_path(relative):
+                if target.exists():
+                    skipped.append(relative)
+                    continue
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.touch()
             else:
-                create_directory(path)
-        return {"message": "Project structure created successfully!", "success": True}
+                if target.exists():
+                    skipped.append(relative)
+                    continue
+                target.mkdir(parents=True, exist_ok=True)
+            created.append(relative)
+    except RequestError as e:
+        return {"message": str(e), "success": False}
     except Exception as e:
         return {"message": f"Error creating project: {e}", "success": False}
+    _remember(str(base), pattern, "pattern", str(base))
+    message = f"Created {len(created)} item(s) in {base}."
+    if skipped:
+        message += f" Left {len(skipped)} existing item(s) untouched."
+    return {"message": message, "success": True, "created": created, "skipped": skipped}
+
 
 @app.post('/create_template')
 def create_template_web(data: dict):
-    project_name = data.get('project_name', '')
     template_type = data.get('template_type', '')
-    try:
-        if not create_from_template(project_name, template_type, overwrite=True):
-            return {"message": f"Could not create project '{project_name}' from template '{template_type}'.", "success": False}
-        return {"message": f"Successfully created project '{project_name}' from template '{template_type}'.", "success": True}
-    except ValueError as e:
-        return {"message": f"Error: {e}", "success": False}
-    except Exception as e:
-        return {"message": f"An unexpected error occurred: {e}", "success": False}
+    if not template_type:
+        return {"message": "Choose a template.", "success": False}
+    return _create_project(data, template_type)
+
 
 @app.post('/preview_docker_compose')
 def preview_docker_compose(data: dict):
     components = data.get('components', [])
-    factory = TemplateFactory()
     try:
-        template = factory.create_template('docker', components)
-        compose_yml = template.get('docker-compose.yml', '# No docker-compose.yml generated')
-        return {"success": True, "compose_yml": compose_yml}
+        name = (data.get('project_name') or '').strip() or 'my-project'
+        template = DockerComposeFactory.create(components, name, _port_config(data))
+        return {"success": True, "compose_yml": template.get('docker-compose.yml', '# No docker-compose.yml generated')}
+    except RequestError as e:
+        return {"success": False, "error": str(e)}
     except Exception as e:
         return {"success": False, "error": str(e)}
 
+
 @app.post('/create_docker')
 def create_docker_web(data: dict):
-    project_name = data.get('project_name', '')
     components = data.get('components', [])
+    if not components:
+        return {"message": "Select at least one component.", "success": False}
     try:
-        if not create_from_template(project_name, 'docker', components, overwrite=True):
-            return {"message": f"Could not create Docker project '{project_name}' with components {components}.", "success": False}
-        return {"message": f"Successfully created Docker project '{project_name}' with components {components}.", "success": True}
-    except ValueError as e:
-        return {"message": f"Error: {e}", "success": False}
-    except Exception as e:
-        return {"message": f"An unexpected error occurred: {e}", "success": False}
+        ports = _port_config(data)
+    except RequestError as e:
+        return {"message": str(e), "success": False}
+    return _create_project(data, 'docker', components, ports)
 
 # --- Static Files ---
 STATIC_DIR = Path(__file__).parent / "static"
