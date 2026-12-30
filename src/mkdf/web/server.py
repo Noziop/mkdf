@@ -293,6 +293,33 @@ def preview_pattern(data: dict):
         return {"success": False, "error": str(e)}
 
 
+def _pattern_repo_root(data: dict, base: Path, expanded: list):
+    """Folder in which git / GitHub may be initialised for a pattern, or None when neither is requested.
+
+    A pattern has no 'project folder' of its own, so the repository is only created when the whole
+    pattern lives in ONE top-level folder that does not exist yet: that way nothing that was
+    already in the chosen folder can be committed (or pushed) by accident.
+    """
+    if not (data.get("git") or data.get("github")):
+        return None
+    tops = set()
+    for relative in expanded:
+        parts = Path(relative).parts
+        if not parts or Path(relative).is_absolute() or ".." in parts:
+            raise RequestError("Git and GitHub need a pattern inside one new folder, e.g. my-app/{src/,docs/}.")
+        tops.add(parts[0])
+        if len(parts) == 1 and is_file_path(relative):
+            raise RequestError("Git and GitHub need a folder: start the pattern with one, e.g. my-app/{src/,docs/}.")
+    if len(tops) != 1:
+        raise RequestError("Git and GitHub need ONE top-level folder (e.g. my-app/{src/,docs/}); "
+                           f"this pattern creates {len(tops)}.")
+    root = base / next(iter(tops))
+    if root.exists():
+        raise RequestError(f"'{root.name}' already exists in {base}: git and GitHub only work on a new folder, "
+                           "so that nothing already there is committed. Choose another name.")
+    return root
+
+
 @app.post('/create_pattern')
 def create_pattern_web(data: dict):
     """Create the folders and files of a pattern. Nothing that already exists is touched:
@@ -303,7 +330,9 @@ def create_pattern_web(data: dict):
             raise RequestError("Enter a pattern.")
         base = Path(_base_path(data))
         created, skipped = [], []
-        for relative in brace_expand(pattern):
+        expanded = brace_expand(pattern)
+        repo_root = _pattern_repo_root(data, base, expanded)
+        for relative in expanded:
             target = base / relative
             if not is_path_safe(str(target)):
                 raise RequestError(f"Unsafe path: {target}")
@@ -327,7 +356,8 @@ def create_pattern_web(data: dict):
     message = f"Created {len(created)} item(s) in {base}."
     if skipped:
         message += f" Left {len(skipped)} existing item(s) untouched."
-    return {"message": message, "success": True, "created": created, "skipped": skipped}
+    extra = _publish(data, str(repo_root), repo_root.name) if repo_root else {}
+    return {"message": message, "success": True, "created": created, "skipped": skipped, **extra}
 
 
 @app.post('/create_template')
