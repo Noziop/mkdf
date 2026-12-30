@@ -153,7 +153,7 @@ Details, ports and wiring rules: [Docker stacks](https://github.com/Noziop/mkdf/
 ## Contribution & Feedback
 
 - Bugs or ideas? [Open an issue](https://github.com/Noziop/mkdf/issues).
-- Use. Break. Contribute. PR. Fork. Yell.
+- Use. Break. Contribute. PR. Fork. Yell. See [CONTRIBUTING](CONTRIBUTING.md) and [SECURITY](SECURITY.md).
 - This is a tool *from a dev for devs*.  
   Feedback welcome (I'm done with solo rants).
 

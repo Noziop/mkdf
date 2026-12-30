@@ -27,3 +27,25 @@ jobs:
         run: docker compose version
       - name: Tests
         run: poetry run pytest
+
+  # Windows and macOS have never been tested before: informational for now (does not block merges).
+  # Promote to the main matrix once green.
+  portability:
+    runs-on: ${{ matrix.os }}
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+        python: ["3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install poetry and dependencies
+        run: |
+          pip install poetry
+          poetry install --with dev --no-interaction
+      - name: Tests
+        run: poetry run pytest -p no:cacheprovider
