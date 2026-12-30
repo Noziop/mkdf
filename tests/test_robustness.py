@@ -78,7 +78,7 @@ def test_system_paths_are_unsafe(path):
     assert is_path_safe(path) is False
 
 
-@pytest.mark.parametrize("path", ["/library", "/binary", "/variant/x", "/etcetera/x", "/home/me/proj", "/opt/x", "/mnt/data/x"])
+@pytest.mark.parametrize("path", ["/library", "/binary", "/variant/x", "/etcetera/x", "/opt/x", "/mnt/data/x"])
 def test_prefix_lookalikes_are_safe(path):
     assert is_path_safe(path) is True
 

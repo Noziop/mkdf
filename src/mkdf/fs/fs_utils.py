@@ -44,7 +44,7 @@ def check_replaceable(path) -> None:
 
 
 FORBIDDEN_DIRS = ("/etc", "/bin", "/usr", "/var", "/root", "/sys", "/proc", "/dev", "/boot",
-                  "/lib", "/lib32", "/lib64", "/libx32", "/sbin", "/System")
+                  "/lib", "/lib32", "/lib64", "/libx32", "/sbin", "/System", "/private/etc")
 
 
 def is_path_safe(path: str) -> bool:
@@ -54,12 +54,16 @@ def is_path_safe(path: str) -> bool:
     after resolving symlinks and '..' (a link to /etc is as forbidden as /etc). The filesystem root
     itself is never a valid target.
     """
-    real = Path(os.path.realpath(os.path.expanduser(str(path))))
+    expanded = os.path.expanduser(str(path))
+    real = Path(os.path.realpath(expanded))
     if real == Path(real.anchor):
         return False
+    # Compare the path as typed (normalised) as well as the resolved one: on macOS /etc and /var are
+    # symlinks into /private, so the resolved form alone would not match.
+    typed = Path(os.path.normpath(os.path.abspath(expanded)))
     for forbidden in FORBIDDEN_DIRS:
         f = Path(forbidden)
-        if real == f or f in real.parents:
+        if real == f or f in real.parents or typed == f or f in typed.parents:
             return False
     windir = os.environ.get("SystemRoot") if os.name == "nt" else None
     if windir:
