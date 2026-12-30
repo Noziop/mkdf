@@ -8,6 +8,8 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-30
+
 ### Added
 - Community files: `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, issue forms (bug report, feature request) and a pull request template.
 - CI: informational `portability` job: full test suite on macOS (green) and a smoke test on Windows (the full suite still has about 37 Linux-specific failures there). It does not block merges.
@@ -252,7 +254,8 @@ See [docs/changelog-legacy/CHANGELOG_0.1.1.txt](docs/changelog-legacy/CHANGELOG_
 ## C version (legacy)
 Frozen at tag `v1.0.0-c`.
 
-[Unreleased]: https://github.com/Noziop/mkdf/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/Noziop/mkdf/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/Noziop/mkdf/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/Noziop/mkdf/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Noziop/mkdf/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/Noziop/mkdf/compare/v0.5.3...v0.6.0
