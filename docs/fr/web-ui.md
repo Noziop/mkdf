@@ -33,6 +33,7 @@ Le port par défaut vient de `web_port_start` dans `~/.config/mkdf/config.json` 
 - **Les projets existants sont protégés.** Si le dossier existe déjà, la création est refusée. Cochez *Replace it if it already exists* pour le supprimer et le recréer (un avertissement s'affiche).
 - **Les motifs n'écrasent jamais.** Les dossiers existants sont conservés et les fichiers existants laissés intacts ; le résultat indique combien d'éléments ont été ignorés.
 - **Ports** (onglet Docker, facultatif) : backend, frontend, database, redis. Vide = premier port libre à partir du défaut. Les valeurs doivent être entre 1024 et 65535 et différentes entre elles ; l'aperçu les utilise.
+- **Dépôt git local** (onglets Templates et Docker) : *Initialise a local git repository*, comme `--git` ([détails](usage.md#un-dépôt-git-local)) : `.gitignore`, `.env.example` et un premier commit, pour pouvoir revenir en arrière en codant. Il ne demande que `git` (désactivé avec une explication sinon) et disparaît quand vous cochez GitHub, qui l'inclut déjà.
 - **GitHub** (onglets Templates et Docker) : *Create a GitHub repository*, avec *Public* et une *Organisation* (vide = votre compte). Même comportement que `--github`, `--public`, `--org` ([détails](usage.md#publier-sur-github)). L'option est désactivée avec une explication si `gh` n'est pas installé ou pas connecté (lancez `gh auth login` dans un terminal, puis rechargez la page). Si l'étape GitHub échoue, le projet est conservé et le message en donne la raison.
 - **History** liste ce qui a été créé depuis l'interface. *Clear history* ne vide que la liste, jamais un projet.
 
@@ -40,7 +41,7 @@ Le port par défaut vient de `web_port_start` dans `~/.config/mkdf/config.json` 
 
 | Méthode | Chemin | Corps | Résultat |
 |---|---|---|---|
-| GET | `/api/options` | | Version, dossier par défaut, modèles, composants Docker, disponibilité de GitHub |
+| GET | `/api/options` | | Version, dossier par défaut, modèles, composants Docker, disponibilité de git et de GitHub |
 | GET | `/api/themes` | | Thèmes disponibles |
 | GET | `/api/templates` | | Modèles disponibles (hors Docker), par groupe |
 | GET | `/api/history` | | Créations récentes (`?limit=`) |

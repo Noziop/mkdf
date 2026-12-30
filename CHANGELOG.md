@@ -8,6 +8,12 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+### Added
+- Web interface: *Initialise a local git repository* (Templates and Docker tabs), the counterpart of `--git`. `/create_template` and `/create_docker` accept `"git": true`; `/api/options` reports `git.available`.
+
+### Fixed
+- Web interface: the GitHub (or git) outcome was shown twice after a creation (in the main message and under it); it is now shown once.
+
 ## [0.5.3] - 2026-12-29
 
 ### Fixed

@@ -33,6 +33,7 @@ The default port comes from `web_port_start` in `~/.config/mkdf/config.json` (se
 - **Existing projects are protected.** If the folder already exists, creation is refused. Tick *Replace it if it already exists* to delete and recreate it (a warning is shown).
 - **Patterns never overwrite.** Existing folders are kept and existing files are left untouched; the result says how many items were skipped.
 - **Ports** (Docker tab, optional): backend, frontend, database, redis. Empty means the first free port from the default. Values must be between 1024 and 65535 and different from each other; the preview uses them.
+- **Local git repository** (Templates and Docker tabs): *Initialise a local git repository*, the same as `--git` ([details](usage.md#a-local-git-repository)): `.gitignore`, `.env.example` and an initial commit, so you can go back while you code. It only needs `git` (disabled with an explanation otherwise) and is hidden when you tick GitHub, which already includes it.
 - **GitHub** (Templates and Docker tabs): *Create a GitHub repository*, with *Public* and an *Organisation* (empty = your own account). Same behaviour as `--github`, `--public`, `--org` ([details](usage.md#publish-to-github)). The option is disabled with an explanation when `gh` is not installed or not logged in (run `gh auth login` in a terminal, then reload the page). If the GitHub step fails, the project is kept and the message says why.
 - **History** lists what was created from the interface. *Clear history* removes the list only, never a project.
 
@@ -40,7 +41,7 @@ The default port comes from `web_port_start` in `~/.config/mkdf/config.json` (se
 
 | Method | Path | Body | Result |
 |---|---|---|---|
-| GET | `/api/options` | | Version, default folder, templates, Docker components, GitHub availability |
+| GET | `/api/options` | | Version, default folder, templates, Docker components, git and GitHub availability |
 | GET | `/api/themes` | | Available themes |
 | GET | `/api/templates` | | Available templates (without Docker), by group |
 | GET | `/api/history` | | Recent creations (`?limit=`) |
