@@ -28,8 +28,9 @@ jobs:
       - name: Tests
         run: poetry run pytest
 
-  # Windows and macOS have never been tested before: informational for now (does not block merges).
-  # Promote to the main matrix once green.
+  # macOS runs the full suite (green). Windows only gets a smoke test for now: the full suite has
+  # ~37 failures (tests written for Linux paths, Docker in Linux mode, console encoding) and takes 16 min.
+  # Informational: does not block merges.
   portability:
     runs-on: ${{ matrix.os }}
     continue-on-error: true
@@ -47,5 +48,13 @@ jobs:
         run: |
           pip install poetry
           poetry install --with dev --no-interaction
-      - name: Tests
+      - name: Tests (macOS)
+        if: runner.os == 'macOS'
         run: poetry run pytest -p no:cacheprovider
+      - name: Smoke test (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          poetry run mkdf --version
+          poetry run mkdf "smoke/{src/app.py,docs/README.md}"
+          test -f smoke/src/app.py && test -f smoke/docs/README.md

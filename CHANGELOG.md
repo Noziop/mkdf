@@ -10,7 +10,7 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ### Added
 - Community files: `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, issue forms (bug report, feature request) and a pull request template.
-- CI: informational `portability` job running the tests on macOS and Windows (does not block merges until it is green).
+- CI: informational `portability` job: full test suite on macOS (green) and a smoke test on Windows (the full suite still has about 37 Linux-specific failures there). It does not block merges.
 
 ### Fixed
 - macOS: `is_path_safe` did not recognise `/etc` (a symlink to `/private/etc`) as a system folder; the typed path is now checked as well as the resolved one.
