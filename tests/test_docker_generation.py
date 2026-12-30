@@ -12,11 +12,11 @@ class TestDockerGeneration(unittest.TestCase):
         self.assertIn('.env', project_structure)
         env_content = project_structure['.env']
         self.assertIn('PROJECT_NAME=test-project', env_content)
-        self.assertIn('MARIADB_ROOT_PASSWORD=rootpassword', env_content)
+        self.assertRegex(env_content, r'(?m)^MARIADB_ROOT_PASSWORD=(?!password$|rootpassword$|your-super-secret-key-here$)\S{20,}$')
         self.assertIn('MARIADB_DATABASE=dbname', env_content)
         self.assertIn('MARIADB_USER=user', env_content)
-        self.assertIn('MARIADB_PASSWORD=password', env_content)
-        self.assertIn('SECRET_KEY=your-super-secret-key-here', env_content)
+        self.assertRegex(env_content, r'(?m)^MARIADB_PASSWORD=(?!password$|rootpassword$|your-super-secret-key-here$)\S{20,}$')
+        self.assertRegex(env_content, r'(?m)^SECRET_KEY=(?!password$|rootpassword$|your-super-secret-key-here$)\S{20,}$')
         self.assertNotIn('POSTGRES_USER', env_content)
         self.assertNotIn('MYSQL_ROOT_PASSWORD', env_content)
 
@@ -46,7 +46,7 @@ class TestDockerGeneration(unittest.TestCase):
         env_content = project_structure['.env']
         self.assertIn('PROJECT_NAME=django-project', env_content)
         self.assertIn('POSTGRES_USER=user', env_content)
-        self.assertIn('POSTGRES_PASSWORD=password', env_content)
+        self.assertRegex(env_content, r'(?m)^POSTGRES_PASSWORD=(?!password$|rootpassword$|your-super-secret-key-here$)\S{20,}$')
         self.assertIn('POSTGRES_DB=dbname', env_content)
         self.assertNotIn('MARIADB_ROOT_PASSWORD', env_content)
 

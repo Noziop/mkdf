@@ -17,11 +17,12 @@ classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
     "License :: OSI Approved :: GNU Affero General Public License v3",
-    "Operating System :: OS Independent",
+    "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Environment :: Console",
     "Topic :: Software Development :: Code Generators",
     "Topic :: System :: Software Distribution"
@@ -29,7 +30,10 @@ classifiers = [
 
 [tool.poetry.dependencies]
 python = "^3.10"
-fastapi = "^0.104.0"
+fastapi = ">=0.162,<1.0"
+# security floors: fastapi 0.104 / starlette < 1.3 / anyio < 4.14 have known advisories (pip-audit)
+starlette = ">=1.3,<2.0"
+anyio = ">=4.14,<5.0"
 uvicorn = {extras = ["standard"], version = "^0.24.0"}
 pydantic = "^2.5.0"
 pydantic-settings = "^2.0.0"
@@ -49,13 +53,14 @@ black = "^23.9.0"
 isort = "^5.12.0"
 mypy = "^1.5.0"
 httpx = "^0.25.0"
+ruff = ">=0.6"
 
 [tool.poetry.scripts]
 mkdf = "mkdf.main:main"
 
 [tool.poetry.urls]
-"Bug Tracker" = "https://github.com/Noziop/mkdf-py/issues"
-"Changelog" = "https://github.com/Noziop/mkdf-py/blob/main/CHANGELOG.md"
+"Bug Tracker" = "https://github.com/Noziop/mkdf/issues"
+"Changelog" = "https://github.com/Noziop/mkdf/blob/main/CHANGELOG.md"
 
 # Black formatting
 [tool.black]

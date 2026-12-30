@@ -8,6 +8,17 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+### Security
+- Generated stacks: every `*_PASSWORD` and `SECRET_KEY` in `.env` is now random and different per service and per project (no more `password` / `your-super-secret-key-here`); Grafana reads its admin password from `.env`.
+- Generated stacks: databases, Redis, RabbitMQ, Prometheus, Grafana, Loki and the Traefik dashboard are published on `127.0.0.1` only instead of every network interface.
+- Dependencies: `fastapi >=0.162`, `starlette >=1.3` and `anyio >=4.14` (the previous floors had known vulnerabilities); `pip-audit` reports none for the runtime dependencies.
+
+### Fixed
+- Settings menu, *Set Preferred templates* and *Set Preferred Docker combo*: crashed with `NameError: TEMPLATE_CATEGORIES` since 0.5.3 (an import was lost in a cleanup). Tests now cover the whole settings menu, and a test fails on any undefined name.
+- Duplicated header and class in the FastAPI service template and redundant imports in the success panel removed.
+- PyPI metadata: *Bug Tracker* and *Changelog* links pointed to a repository that does not exist; the classifier no longer claims `OS Independent` (Linux with Docker is the tested platform); Python 3.13 declared.
+- `LICENSE` is now the official AGPL-3.0 text so GitHub detects it.
+
 ## [0.7.0] - 2026-12-30
 
 ### Added

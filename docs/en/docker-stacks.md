@@ -82,8 +82,8 @@ Node-based services (every frontend and `express`) run on `node:22-alpine`.
 
 The stacks are meant for **local development**:
 
-- secrets in `.env` are placeholders (`SECRET_KEY=your-super-secret-key-here`) and default database passwords are weak: change them for anything shared;
-- database ports are published on the host;
+- every `*_PASSWORD` and `SECRET_KEY` in `.env` is a random value generated for each project (never shared between services or projects). Keep `.env` out of version control; the `.gitignore` created by `--git` already does;
+- databases, Redis, RabbitMQ, Prometheus, Grafana, Loki and the Traefik dashboard are published on `127.0.0.1` only: they are reachable from your machine, not from the network. Your backend and frontend ports stay reachable (change the mapping if you do not want that);
 - `DEBUG=true`.
 
 Do not deploy a generated stack as is.

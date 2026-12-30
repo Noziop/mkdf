@@ -14,6 +14,8 @@ from ..models.ports import get_interactive_port_config
 from ..models.mappings import create_template_mapping, create_component_mapping
 from ...core import create_from_template, create_simple_path
 from .guided_creation import offer_github
+from ...templates.template_factory import TEMPLATE_CATEGORIES
+from ...templates.factories.env_factory import EnvFactory
 
 console = Console()
 

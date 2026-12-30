@@ -12,7 +12,7 @@ def build(components, name='demo', **ports):
 
 
 def host_port(service):
-    return int(service['ports'][0].split(':')[0])
+    return int(service['ports'][0].split(':')[-2])
 
 
 def test_yaml_shape():
@@ -41,7 +41,7 @@ def test_project_name_is_slugified(name):
 @pytest.mark.parametrize('db, internal', [('postgresql', 5432), ('mysql', 3306), ('mariadb', 3306), ('mongodb', 27017)])
 def test_database_port_mapping(db, internal):
     _, compose = build(['fastapi', db], database=5500)
-    assert compose['services'][db]['ports'] == [f'5500:{internal}']
+    assert compose['services'][db]['ports'] == [f'127.0.0.1:5500:{internal}']
 
 
 @pytest.mark.parametrize('component', [c for c, i in SERVICE_PORTS.items() if i.role in ('backend', 'frontend')])
@@ -55,12 +55,12 @@ def test_traefik_ports_never_none_when_not_configured():
     # regression: the interactive menu used other key names -> "None:80" -> "invalid hostPort: None"
     _, compose = build(['fastapi', 'traefik'])
     for mapping in compose['services']['traefik']['ports']:
-        assert 'None' not in mapping and mapping.split(':')[0].isdigit()
+        assert 'None' not in mapping and mapping.split(':')[-2].isdigit()
 
 
 def test_traefik_accepts_interactive_menu_keys():
     _, compose = build(['fastapi', 'traefik'], traefik=9080, traefik_dashboard=9090, traefik_https_port=9443)
-    assert compose['services']['traefik']['ports'] == ['9080:80', '9443:443', '9090:8080']
+    assert compose['services']['traefik']['ports'] == ['9080:80', '9443:443', '127.0.0.1:9090:8080']
 
 
 def test_traefik_labels_use_real_internal_port_and_skip_non_http():
