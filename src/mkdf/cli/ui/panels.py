@@ -3,9 +3,6 @@ from rich.panel import Panel
 
 def print_success_confirmation(project_name: str, project_path: str, template_type: str):
     """Print a friendly success message after project creation"""
-    from rich.console import Console
-    from rich.panel import Panel
-
     console = Console()
 
     success_text = f" You're all set! Better get yourself coding this brilliant idea of yours!\n\n"

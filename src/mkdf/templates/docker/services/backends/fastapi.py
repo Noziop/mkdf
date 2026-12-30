@@ -3,11 +3,6 @@ from typing import List, Dict, Any, Optional
 from mkdf.templates.docker.base.db_utils import detect_database_service
 
 class FastAPIService(DockerService):
-    from mkdf.templates.docker.base.service_template import DockerService
-from typing import List, Dict, Any, Optional
-from mkdf.templates.docker.base.db_utils import detect_database_service
-
-class FastAPIService(DockerService):
     def get_service_config(self, components: Optional[List[str]] = None) -> Dict[str, Any]:
         if components is None:
             components = []
