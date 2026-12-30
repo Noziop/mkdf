@@ -8,6 +8,8 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-30
+
 ### Added
 - Web interface, Pattern Creator: *Initialise a local git repository* and *Create a GitHub repository* (with Public and Organisation). The pattern must be inside one new top-level folder (`my-app/{src/,docs/}`); the repository is created in that folder only. Several top-level folders, only files, `..` or an existing folder are refused before anything is created, so nothing already in the chosen folder can be committed or pushed. `/create_pattern` accepts `git`, `github`, `public`, `org`.
 
@@ -229,7 +231,8 @@ See [docs/changelog-legacy/CHANGELOG_0.1.1.txt](docs/changelog-legacy/CHANGELOG_
 ## C version (legacy)
 Frozen at tag `v1.0.0-c`.
 
-[Unreleased]: https://github.com/Noziop/mkdf/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/Noziop/mkdf/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/Noziop/mkdf/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/Noziop/mkdf/compare/v0.5.3...v0.6.0
 [0.5.3]: https://github.com/Noziop/mkdf/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/Noziop/mkdf/compare/v0.5.1...v0.5.2
