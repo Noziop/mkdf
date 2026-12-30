@@ -6,6 +6,7 @@ from ..docker.ports import get_service_port
 from ..docker.naming import slugify_project_name
 from ..docker.healthchecks import get_healthcheck
 import yaml
+from .env_factory import EnvFactory
 from ..docker.base.db_utils import detect_database_service, detect_all_database_services
 from ...utils import find_free_port, find_free_subnet, is_port_free
 from ...config.config_manager import ConfigManager
@@ -41,6 +42,17 @@ ProjectStructure = Dict[str, Any]
 
 # services/frontends/* use this placeholder; the real URL is only known once ports are allocated
 API_URL_PLACEHOLDER = '__MKDF_API_URL__'
+
+# published on 127.0.0.1 only (see DockerComposeFactory.create)
+LOCAL_ONLY_SERVICES = frozenset({
+    'postgresql', 'mysql', 'mariadb', 'mongodb', 'redis', 'rabbitmq', 'prometheus', 'grafana', 'loki', 'promtail',
+})
+
+
+def _local_only(mapping) -> str:
+    mapping = str(mapping)
+    return mapping if mapping.startswith('127.0.0.1:') else f"127.0.0.1:{mapping}"
+
 
 class DockerComposeFactory:
     @staticmethod
@@ -110,7 +122,7 @@ class DockerComposeFactory:
         if backend_type:
             env_vars.extend(['SECRET_KEY=your-super-secret-key-here', 'DEBUG=true'])
 
-        project_structure['.env'] = "\n".join(env_vars)
+        project_structure['.env'] = "\n".join(EnvFactory.randomize_secrets(env_vars, components))
 
 
         for component in components:
@@ -166,6 +178,14 @@ class DockerComposeFactory:
                     used_host_ports.add(preferred)
                     remapped.append(f"{preferred}:{internal}")
                 service_config['ports'] = remapped
+
+            # databases, caches, queues, monitoring and the Traefik dashboard are for you, not for the
+            # network: Docker publishes on every interface unless told otherwise
+            if component in LOCAL_ONLY_SERVICES and service_config.get('ports'):
+                service_config['ports'] = [_local_only(m) for m in service_config['ports']]
+            elif component == 'traefik' and service_config.get('ports'):
+                service_config['ports'] = [m if not str(m).endswith(':8080') else _local_only(m)
+                                           for m in service_config['ports']]
 
             # Inject Traefik labels conditionally
             if 'traefik' in components and http_port:

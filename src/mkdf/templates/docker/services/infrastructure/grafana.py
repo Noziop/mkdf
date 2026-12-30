@@ -9,7 +9,7 @@ class GrafanaService(DockerService):
             'ports': ['3001:3000'],
             'volumes': ['grafana_data:/var/lib/grafana'],
             'environment': [
-                'GF_SECURITY_ADMIN_PASSWORD=admin',
+                'GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}',
                 'GF_USERS_ALLOW_SIGN_UP=false'
             ],
             'networks': ['app-network']
