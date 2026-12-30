@@ -8,6 +8,8 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-30
+
 ### Added
 - Web interface: *Initialise a local git repository* (Templates and Docker tabs), the counterpart of `--git`. `/create_template` and `/create_docker` accept `"git": true`; `/api/options` reports `git.available`.
 
@@ -224,7 +226,8 @@ See [docs/changelog-legacy/CHANGELOG_0.1.1.txt](docs/changelog-legacy/CHANGELOG_
 ## C version (legacy)
 Frozen at tag `v1.0.0-c`.
 
-[Unreleased]: https://github.com/Noziop/mkdf/compare/v0.5.3...HEAD
+[Unreleased]: https://github.com/Noziop/mkdf/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/Noziop/mkdf/compare/v0.5.3...v0.6.0
 [0.5.3]: https://github.com/Noziop/mkdf/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/Noziop/mkdf/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/Noziop/mkdf/compare/v0.5.0...v0.5.1
