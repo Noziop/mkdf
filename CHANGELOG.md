@@ -14,6 +14,7 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ### Fixed
 - macOS: `is_path_safe` did not recognise `/etc` (a symlink to `/private/etc`) as a system folder; the typed path is now checked as well as the resolved one.
+- The CLI no longer crashes with `UnicodeEncodeError` when its output encoding cannot represent the emoji and box characters (Windows cp1252 console or redirected output): they are replaced by `?`. Found by the new Windows smoke test.
 
 ## [0.8.0] - 2026-12-30
 

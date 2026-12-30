@@ -115,3 +115,15 @@ def test_bare_known_filename_creates_a_file(tmp_path):
     r = subprocess.run([sys.executable, "-m", "mkdf.main", "Makefile"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
     assert (tmp_path / "Makefile").is_file()
+
+
+def test_cli_survives_an_ascii_only_output_encoding(tmp_path):
+    """Regression (found by the Windows CI): emoji in the success panel crashed on a cp1252/ascii stream."""
+    import subprocess
+    import sys
+    env = {**os.environ, "PYTHONIOENCODING": "ascii", "PYTHONUTF8": "0", "HOME": str(tmp_path)}
+    result = subprocess.run([sys.executable, "-m", "mkdf.main", str(tmp_path / "p" / "a.txt")],
+                            capture_output=True, text=True, env=env, cwd=tmp_path)
+    assert result.returncode == 0, result.stderr
+    assert "UnicodeEncodeError" not in result.stderr
+    assert (tmp_path / "p" / "a.txt").exists()
