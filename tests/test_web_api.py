@@ -274,6 +274,68 @@ def test_page_offers_the_git_option():
         assert "git: false" in (STATIC / "js" / "components" / f"{creator}.js").read_text()
 
 
+# ----- git / GitHub for the Pattern Creator ------------------------------------------------------
+
+def test_pattern_with_git_initialises_the_new_top_level_folder_only(client, tmp_path, git_identity):
+    (tmp_path / "unrelated.txt").write_text("not mine")  # lives in the chosen folder, must never be committed
+    data = client.post("/create_pattern", json={"pattern": "pg1/{src/,docs/readme.md,.env}", "git": True}).json()
+    assert data["success"] is True and data["github"]["success"] is True
+    root = tmp_path / "pg1"
+    assert _git(root, "log", "--format=%s") == "chore: initial commit from mkdf"
+    tracked = _git(root, "ls-files").splitlines()
+    assert "docs/readme.md" in tracked and ".gitignore" in tracked and ".env" not in tracked
+    assert not (tmp_path / ".git").exists()
+
+
+def test_pattern_with_github_publishes_that_folder(client, tmp_path, monkeypatch, server):
+    calls = []
+    monkeypatch.setattr(server.gh, "publish_to_github",
+                        lambda path, name, public, org: calls.append((Path(path), name, public, org)))
+    data = client.post("/create_pattern", json={"pattern": "pg2/{a/,b.txt}", "github": True, "public": True, "org": "acme"}).json()
+    assert data["success"] is True and data["github"]["success"] is True
+    assert calls == [(tmp_path / "pg2", "pg2", True, "acme")]
+
+
+@pytest.mark.parametrize("pattern,fragment", [
+    ("{one,two}/{a,b}.txt", "ONE top-level folder"),
+    ("notes.txt", "need a folder"),
+    ("../escape/{a,b}", "one new folder"),
+])
+def test_pattern_git_refuses_patterns_without_a_single_new_folder_and_creates_nothing(client, tmp_path, pattern, fragment):
+    before = {p.name for p in tmp_path.iterdir()}
+    data = client.post("/create_pattern", json={"pattern": pattern, "git": True}).json()
+    assert data["success"] is False and fragment in data["message"]
+    assert {p.name for p in tmp_path.iterdir()} == before
+
+
+def test_pattern_git_refuses_an_existing_folder(client, tmp_path):
+    (tmp_path / "pg3").mkdir()
+    (tmp_path / "pg3" / "mine.txt").write_text("keep")
+    data = client.post("/create_pattern", json={"pattern": "pg3/{a/,b/}", "git": True}).json()
+    assert data["success"] is False and "already exists" in data["message"]
+    assert not (tmp_path / "pg3" / "a").exists() and not (tmp_path / "pg3" / ".git").exists()
+
+
+def test_pattern_without_git_is_unchanged(client, tmp_path):
+    data = client.post("/create_pattern", json={"pattern": "{x1,x2}/f.txt"}).json()
+    assert data["success"] is True and "github" not in data
+    assert (tmp_path / "x1" / "f.txt").is_file() and (tmp_path / "x2" / "f.txt").is_file()
+
+
+def test_pattern_git_failure_keeps_what_was_created(client, tmp_path, monkeypatch, server):
+    def boom(path):
+        raise server.gh.GithubError("git is not installed.")
+    monkeypatch.setattr(server.gh, "init_repository", boom)
+    data = client.post("/create_pattern", json={"pattern": "pg4/{a/,b/}", "git": True}).json()
+    assert data["success"] is True and data["github"]["success"] is False
+    assert (tmp_path / "pg4" / "a").is_dir()
+
+
+def test_pattern_page_sends_the_repository_options():
+    js = (STATIC / "js" / "components" / "PatternCreator.js").read_text()
+    assert 'github: false' in js and 'git: false' in js and ':repo="true"' in js and "...this.form" in js
+
+
 # ----- the static page (no browser needed) -------------------------------------------------------
 
 def test_page_loads_its_libraries_locally():

@@ -1,8 +1,11 @@
 // Where to create the project, whether to replace an existing one, and the optional GitHub step.
 // `form` is the parent's reactive object; `project` is false for patterns (folder only).
 const PublishOptions = {
-    props: { form: { type: Object, required: true }, project: { type: Boolean, default: true } },
+    props: { form: { type: Object, required: true }, project: { type: Boolean, default: true }, repo: { type: Boolean, default: null } },
     computed: {
+        showRepo() {
+            return this.repo === null ? this.project : this.repo;
+        },
         github() {
             return MkdfStore.options ? MkdfStore.options.github : { available: false, authenticated: false, install_hint: '' };
         },
@@ -29,6 +32,9 @@ const PublishOptions = {
                     <input type="checkbox" v-model="form.overwrite"> Replace it if it already exists
                 </label>
                 <div class="hint inline warn" v-if="form.overwrite">An existing folder with this name will be deleted first.</div>
+            </template>
+            <template v-if="showRepo">
+                <div class="hint inline" v-if="!project">Git / GitHub: the pattern must be inside one new top-level folder, e.g. my-app/{src/,docs/}; the repository is created in that folder.</div>
                 <label class="check" :class="{ disabled: !gitUsable || form.github }" v-if="!form.github">
                     <input type="checkbox" v-model="form.git" :disabled="!gitUsable"> Initialise a local git repository (a point to go back to)
                 </label>

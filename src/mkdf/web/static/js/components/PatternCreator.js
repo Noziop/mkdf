@@ -12,7 +12,7 @@ const PatternCreator = {
                 <label>Preview:</label>
                 <pre class="tree-preview">{{ patternPreview }}</pre>
             </div>
-            <publish-options :form="form" :project="false"></publish-options>
+            <publish-options :form="form" :project="false" :repo="true"></publish-options>
             <button @click="createPattern" :disabled="busy || !patternInput"><i class="fas fa-plus-circle"></i> Create</button>
             <result-box :result="result"></result-box>
         </div>
@@ -21,7 +21,7 @@ const PatternCreator = {
         return {
             patternInput: '',
             patternPreview: '',
-            form: { base_path: MkdfStore.options ? MkdfStore.options.default_base_path : '' },
+            form: { base_path: MkdfStore.options ? MkdfStore.options.default_base_path : '', git: false, github: false, public: false, org: '' },
             busy: false,
             result: null
         };
@@ -45,7 +45,7 @@ const PatternCreator = {
         async createPattern() {
             this.busy = true;
             try {
-                this.result = await postJson('/create_pattern', { pattern: this.patternInput, base_path: this.form.base_path });
+                this.result = await postJson('/create_pattern', { ...this.form, pattern: this.patternInput });
                 if (this.result.success) MkdfStore.historyTick++;
             } catch (error) {
                 this.result = { success: false, message: `Error creating project: ${error}` };

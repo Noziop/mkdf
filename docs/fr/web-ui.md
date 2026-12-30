@@ -2,7 +2,7 @@
 
 MKDF fournit une interface dans le navigateur et son API. Elle couvre les mêmes actions que le CLI, en quatre onglets :
 
-- **Pattern Creator** : créer dossiers et fichiers à partir d'un motif d'accolades, avec aperçu en direct.
+- **Pattern Creator** : créer dossiers et fichiers à partir d'un motif d'accolades, avec aperçu en direct (éventuellement avec un dépôt git ou GitHub, voir plus bas).
 - **Templates** : créer un projet depuis un modèle (la liste vient du serveur).
 - **Docker Combos** : choisir les composants, régler éventuellement les ports, prévisualiser le `docker-compose.yml` généré, créer la stack.
 - **History** : les projets créés depuis l'interface, avec leur emplacement.
@@ -33,6 +33,7 @@ Le port par défaut vient de `web_port_start` dans `~/.config/mkdf/config.json` 
 - **Les projets existants sont protégés.** Si le dossier existe déjà, la création est refusée. Cochez *Replace it if it already exists* pour le supprimer et le recréer (un avertissement s'affiche).
 - **Les motifs n'écrasent jamais.** Les dossiers existants sont conservés et les fichiers existants laissés intacts ; le résultat indique combien d'éléments ont été ignorés.
 - **Ports** (onglet Docker, facultatif) : backend, frontend, database, redis. Vide = premier port libre à partir du défaut. Les valeurs doivent être entre 1024 et 65535 et différentes entre elles ; l'aperçu les utilise.
+- **Git et GitHub dans le Pattern Creator** : les mêmes cases sont disponibles, avec une règle : un motif n'a pas de dossier de projet à lui, donc il doit tenir dans **un seul nouveau dossier de premier niveau** (`my-app/{src/,docs/}`). Le dépôt est créé dans ce dossier, jamais dans le dossier que vous avez choisi. Un motif avec plusieurs dossiers de premier niveau, seulement des fichiers, `..`, ou un dossier qui existe déjà est refusé avant toute création, pour que rien de ce qui était déjà là ne soit commité ou poussé par erreur.
 - **Dépôt git local** (onglets Templates et Docker) : *Initialise a local git repository*, comme `--git` ([détails](usage.md#un-dépôt-git-local)) : `.gitignore`, `.env.example` et un premier commit, pour pouvoir revenir en arrière en codant. Il ne demande que `git` (désactivé avec une explication sinon) et disparaît quand vous cochez GitHub, qui l'inclut déjà.
 - **GitHub** (onglets Templates et Docker) : *Create a GitHub repository*, avec *Public* et une *Organisation* (vide = votre compte). Même comportement que `--github`, `--public`, `--org` ([détails](usage.md#publier-sur-github)). L'option est désactivée avec une explication si `gh` n'est pas installé ou pas connecté (lancez `gh auth login` dans un terminal, puis rechargez la page). Si l'étape GitHub échoue, le projet est conservé et le message en donne la raison.
 - **History** liste ce qui a été créé depuis l'interface. *Clear history* ne vide que la liste, jamais un projet.

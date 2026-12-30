@@ -8,6 +8,9 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+### Added
+- Web interface, Pattern Creator: *Initialise a local git repository* and *Create a GitHub repository* (with Public and Organisation). The pattern must be inside one new top-level folder (`my-app/{src/,docs/}`); the repository is created in that folder only. Several top-level folders, only files, `..` or an existing folder are refused before anything is created, so nothing already in the chosen folder can be committed or pushed. `/create_pattern` accepts `git`, `github`, `public`, `org`.
+
 ## [0.6.0] - 2026-12-30
 
 ### Added
