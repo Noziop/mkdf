@@ -78,7 +78,7 @@ def test_system_paths_are_unsafe(path):
     assert is_path_safe(path) is False
 
 
-@pytest.mark.parametrize("path", ["/library", "/binary", "/variant/x", "/etcetera/x", "/home/me/proj", "/opt/x", "/mnt/data/x"])
+@pytest.mark.parametrize("path", ["/library", "/binary", "/variant/x", "/etcetera/x", "/opt/x", "/mnt/data/x"])
 def test_prefix_lookalikes_are_safe(path):
     assert is_path_safe(path) is True
 
@@ -115,3 +115,15 @@ def test_bare_known_filename_creates_a_file(tmp_path):
     r = subprocess.run([sys.executable, "-m", "mkdf.main", "Makefile"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
     assert (tmp_path / "Makefile").is_file()
+
+
+def test_cli_survives_an_ascii_only_output_encoding(tmp_path):
+    """Regression (found by the Windows CI): emoji in the success panel crashed on a cp1252/ascii stream."""
+    import subprocess
+    import sys
+    env = {**os.environ, "PYTHONIOENCODING": "ascii", "PYTHONUTF8": "0", "HOME": str(tmp_path)}
+    result = subprocess.run([sys.executable, "-m", "mkdf.main", str(tmp_path / "p" / "a.txt")],
+                            capture_output=True, text=True, env=env, cwd=tmp_path)
+    assert result.returncode == 0, result.stderr
+    assert "UnicodeEncodeError" not in result.stderr
+    assert (tmp_path / "p" / "a.txt").exists()

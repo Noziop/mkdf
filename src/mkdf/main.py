@@ -35,8 +35,19 @@ def _apply_configured_log_level():
         logging.getLogger().setLevel(level)
 
 
+def _make_streams_encoding_safe():
+    """Never crash on a character the console encoding cannot show (emoji and box drawing on a
+    Windows cp1252 stream, e.g. when output is redirected): print a '?' instead."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
+
+
 def main():
     """Main entry point for the mkdf CLI application."""
+    _make_streams_encoding_safe()
     _apply_configured_log_level()
     args = [a for a in sys.argv[1:] if not a.startswith("-")]
 

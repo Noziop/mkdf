@@ -1,0 +1,22 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes: {label: "mkdf --version", placeholder: "mkdf 0.8.0"}
+    validations: {required: true}
+  - type: input
+    id: env
+    attributes: {label: "OS, Python and Docker versions"}
+    validations: {required: true}
+  - type: textarea
+    id: command
+    attributes: {label: "Exact command (CLI, guided or web) and options"}
+    validations: {required: true}
+  - type: textarea
+    id: expected
+    attributes: {label: "Expected vs actual behaviour, with the full output"}
+    validations: {required: true}
+  - type: markdown
+    attributes: {value: "Do not paste real secrets or tokens."}

@@ -8,6 +8,14 @@ Older history lives in [docs/changelog-legacy/](docs/changelog-legacy/).
 
 ## [Unreleased]
 
+### Added
+- Community files: `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, issue forms (bug report, feature request) and a pull request template.
+- CI: informational `portability` job: full test suite on macOS (green) and a smoke test on Windows (the full suite still has about 37 Linux-specific failures there). It does not block merges.
+
+### Fixed
+- macOS: `is_path_safe` did not recognise `/etc` (a symlink to `/private/etc`) as a system folder; the typed path is now checked as well as the resolved one.
+- The CLI no longer crashes with `UnicodeEncodeError` when its output encoding cannot represent the emoji and box characters (Windows cp1252 console or redirected output): they are replaced by `?`. Found by the new Windows smoke test.
+
 ## [0.8.0] - 2026-12-30
 
 ### Security
