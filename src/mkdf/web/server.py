@@ -7,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlmodel import SQLModel, Field, Session, create_engine, select
 from pathlib import Path
 import os
+import shutil
 from typing import Optional, List
 from datetime import datetime
 
@@ -187,10 +188,21 @@ def _port_config(data: dict) -> dict:
     return ports
 
 
+def _init_git(data: dict, full_path: str) -> dict:
+    """Optional local git repository (no GitHub): a point to go back to while coding."""
+    if not data.get("git"):
+        return {}
+    try:
+        gh.init_repository(full_path)
+    except gh.GithubError as e:
+        return {"github": {"success": False, "message": f"Git step failed: {e}"}}
+    return {"github": {"success": True, "message": "Local git repository created with an initial commit."}}
+
+
 def _publish(data: dict, full_path: str, name: str) -> dict:
     """Optional GitHub step after a successful creation; its failure never undoes the project."""
     if not data.get("github"):
-        return {}
+        return _init_git(data, full_path)
     try:
         gh.publish_to_github(full_path, name, bool(data.get("public")), (data.get("org") or "").strip() or None)
     except gh.GithubError as e:
@@ -218,11 +230,7 @@ def _create_project(data: dict, template: str, components=None, ports=None) -> d
         return {"message": f"An unexpected error occurred: {e}", "success": False}
     _remember(base, name, template if not components else f"{template}: {' '.join(components)}", str(target))
     extra = _publish(data, str(target), name)
-    label = f"Successfully created project '{name}' in {base}."
-    if extra and not extra["github"]["success"]:
-        label += " " + extra["github"]["message"]
-    elif extra:
-        label += " " + extra["github"]["message"]
+    label = f"Successfully created project '{name}' in {base}."  # the git/GitHub outcome is shown separately
     return {"message": label, "success": True, "path": str(target), **extra}
 
 
@@ -236,6 +244,7 @@ async def get_options():
         "default_base_path": _default_base_path(),
         "templates": templates,
         "docker_components": _docker_components(),
+        "git": {"available": shutil.which("git") is not None},
         "github": {"available": gh.gh_available(), "authenticated": gh.gh_authenticated(),
                    "install_hint": gh.install_hint()},
     }

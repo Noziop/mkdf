@@ -23,7 +23,7 @@ const TemplateCreator = {
     `,
     data() {
         return {
-            form: { project_name: '', template_type: '', base_path: '', overwrite: false, github: false, public: false, org: '' },
+            form: { project_name: '', template_type: '', base_path: '', overwrite: false, git: false, github: false, public: false, org: '' },
             busy: false,
             result: null
         };

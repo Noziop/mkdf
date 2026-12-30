@@ -208,6 +208,72 @@ def test_without_github_nothing_is_published(client, monkeypatch, server):
     assert client.post("/create_template", json={"project_name": "ng", "template_type": "simple"}).json()["success"] is True
 
 
+# ----- local git repository (the web counterpart of --git) ---------------------------------------
+
+@pytest.fixture
+def git_identity(monkeypatch):
+    for k, v in {"GIT_AUTHOR_NAME": "T", "GIT_AUTHOR_EMAIL": "t@example.com",
+                 "GIT_COMMITTER_NAME": "T", "GIT_COMMITTER_EMAIL": "t@example.com"}.items():
+        monkeypatch.setenv(k, v)
+
+
+def _git(path, *args):
+    import subprocess
+    return subprocess.run(["git", *args], cwd=path, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def test_options_tell_whether_git_is_available(client):
+    data = client.get("/api/options").json()
+    assert data["git"]["available"] is True
+
+
+def test_git_option_creates_a_local_repo_without_gh(client, tmp_path, monkeypatch, server, git_identity):
+    monkeypatch.setattr(server.gh, "publish_to_github", lambda *a: pytest.fail("no GitHub requested"))
+    monkeypatch.setattr(server.gh, "gh_available", lambda: pytest.fail("gh must not be needed"))
+    data = client.post("/create_template", json={"project_name": "wg1", "template_type": "simple", "git": True}).json()
+    assert data["success"] is True and data["github"]["success"] is True
+    assert "Local git repository" in data["github"]["message"]
+    assert "Local git repository" not in data["message"]  # shown once, under the main message
+    assert _git(tmp_path / "wg1", "log", "--format=%s") == "chore: initial commit from mkdf"
+    assert _git(tmp_path / "wg1", "rev-parse", "--abbrev-ref", "HEAD") == "main"
+
+
+def test_git_option_on_a_docker_stack(client, tmp_path, git_identity):
+    data = client.post("/create_docker", json={"project_name": "wg2", "components": ["fastapi", "postgresql"], "git": True}).json()
+    assert data["success"] is True and data["github"]["success"] is True
+    tracked = _git(tmp_path / "wg2", "ls-files").splitlines()
+    assert "docker-compose.yml" in tracked and ".env" not in tracked
+
+
+def test_git_failure_keeps_the_project(client, tmp_path, monkeypatch, server):
+    def boom(path):
+        raise server.gh.GithubError("git is not installed.")
+    monkeypatch.setattr(server.gh, "init_repository", boom)
+    data = client.post("/create_template", json={"project_name": "wg3", "template_type": "simple", "git": True}).json()
+    assert data["success"] is True and data["github"]["success"] is False
+    assert "Git step failed" in data["github"]["message"] and (tmp_path / "wg3").is_dir()
+
+
+def test_github_wins_over_git_no_double_init(client, monkeypatch, server):
+    calls = []
+    monkeypatch.setattr(server.gh, "publish_to_github", lambda *a: calls.append("github"))
+    monkeypatch.setattr(server.gh, "init_repository", lambda *a: pytest.fail("the GitHub step already initialises the repo"))
+    data = client.post("/create_template", json={"project_name": "wg4", "template_type": "simple", "git": True, "github": True}).json()
+    assert data["success"] is True and calls == ["github"]
+
+
+def test_without_git_option_no_repo(client, tmp_path):
+    client.post("/create_template", json={"project_name": "wg5", "template_type": "simple"})
+    assert not (tmp_path / "wg5" / ".git").exists()
+
+
+def test_page_offers_the_git_option():
+    js = (STATIC / "js" / "components" / "PublishOptions.js").read_text()
+    assert 'v-model="form.git"' in js
+    for creator in ("TemplateCreator", "DockerCreator"):
+        assert "git: false" in (STATIC / "js" / "components" / f"{creator}.js").read_text()
+
+
 # ----- the static page (no browser needed) -------------------------------------------------------
 
 def test_page_loads_its_libraries_locally():

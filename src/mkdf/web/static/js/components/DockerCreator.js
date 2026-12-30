@@ -43,7 +43,7 @@ const DockerCreator = {
     data() {
         return {
             form: { project_name: '', components: [], ports: { backend: '', frontend: '', database: '', redis: '' },
-                    base_path: '', overwrite: false, github: false, public: false, org: '' },
+                    base_path: '', overwrite: false, git: false, github: false, public: false, org: '' },
             portRoles: ['backend', 'frontend', 'database', 'redis'],
             defaults: { backend: 8000, frontend: 3000, database: 5432, redis: 6379 },
             dockerComposePreview: '',
