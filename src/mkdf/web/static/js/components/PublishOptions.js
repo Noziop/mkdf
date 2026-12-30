@@ -6,6 +6,9 @@ const PublishOptions = {
         github() {
             return MkdfStore.options ? MkdfStore.options.github : { available: false, authenticated: false, install_hint: '' };
         },
+        gitUsable() {
+            return !!(MkdfStore.options && MkdfStore.options.git && MkdfStore.options.git.available);
+        },
         githubUsable() {
             return this.github.available && this.github.authenticated;
         },
@@ -26,6 +29,10 @@ const PublishOptions = {
                     <input type="checkbox" v-model="form.overwrite"> Replace it if it already exists
                 </label>
                 <div class="hint inline warn" v-if="form.overwrite">An existing folder with this name will be deleted first.</div>
+                <label class="check" :class="{ disabled: !gitUsable || form.github }" v-if="!form.github">
+                    <input type="checkbox" v-model="form.git" :disabled="!gitUsable"> Initialise a local git repository (a point to go back to)
+                </label>
+                <div class="hint inline" v-if="!gitUsable">git is not installed on this machine.</div>
                 <label class="check" :class="{ disabled: !githubUsable }">
                     <input type="checkbox" v-model="form.github" :disabled="!githubUsable"> Create a GitHub repository
                 </label>
